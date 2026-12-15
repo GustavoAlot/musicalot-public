@@ -2,6 +2,8 @@
 
 Quem clona este projeto configura seu próprio cliente Google e executa o Musicalot em `127.0.0.1`. Compartilhar o código não habilita um serviço Web de múltiplos usuários.
 
+A preparação do beta público está na branch `release/production-beta`. O deploy usa o fluxo separado de `PRODUCTION.md`; disponibilizar essa branch no GitHub não cria automaticamente contas de hospedagem nem conclui a verificação OAuth.
+
 ## Conteúdo da distribuição
 
 Inclua `src/`, `tests/`, `scripts/`, `docs/`, `README.md`, `CONTRIBUTING.md`, `.gitignore`, `pyproject.toml`, `requirements-lock.txt`, `package.json` e `package-lock.json`. O código distribuído contém apenas a aplicação atual, sem os diretórios do protótipo anterior.
