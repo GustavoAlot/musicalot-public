@@ -55,6 +55,7 @@ class PublicSettings:
     def from_env(cls):
         names = ('PUBLIC_URL','DATABASE_URL','ENCRYPTION_KEY','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','CONTACT_EMAIL')
         values = [os.getenv('MUSICALOT_'+name, '') for name in names]
+        values[0] = values[0] or os.getenv('RENDER_EXTERNAL_URL','')
         if not all(values):
             raise ValueError('Configure as variáveis obrigatórias de produção descritas em docs/PRODUCTION.md.')
         return cls(*values, cache_dir=Path(os.getenv('MUSICALOT_CACHE_DIR','/tmp/musicalot')),

@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!requirements-production-lock.txt
+!src/
+!src/musicalot/
+!src/musicalot/*.py
+!src/musicalot/static/
+!src/musicalot/static/*.html
+!src/musicalot/static/*.js
+!src/musicalot/static/*.mjs
+!src/musicalot/static/*.css

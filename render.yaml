@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: musicalot
+    branch: release/production-beta
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /readyz
+    autoDeploy: false
+    envVars:
+      - key: MUSICALOT_DATABASE_URL
+        sync: false
+      - key: MUSICALOT_ENCRYPTION_KEY
+        sync: false
+      - key: MUSICALOT_GOOGLE_CLIENT_ID
+        sync: false
+      - key: MUSICALOT_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: MUSICALOT_CONTACT_EMAIL
+        sync: false

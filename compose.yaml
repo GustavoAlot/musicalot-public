@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    env_file: .env.production
+    ports:
+      - "127.0.0.1:10000:10000"
+    restart: unless-stopped
+    # Put a TLS reverse proxy in front. Use a separate database/project for staging.

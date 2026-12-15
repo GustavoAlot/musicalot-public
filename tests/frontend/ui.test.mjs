@@ -285,3 +285,42 @@ test('a configured app takes a single Google button click to start authorization
   assert.equal(calls.filter(c=>c.path==='/auth/client').length,0);
   assert.equal(document.getElementById('google-dialog').open,false);
 });
+
+test('public signed-out view offers login and clears the previous history',async t=>{
+  const {document,app,config,calls}=await setup(t);
+  Object.assign(config,{mode:'public',logged_in:false,account_id:null,connected:false,tokens_saved:false});
+  const before=calls.length;
+  await app.refresh(true);
+  assert.equal(document.getElementById('public-welcome').hidden,false);
+  assert.equal(document.querySelector('.workspace').hidden,true);
+  assert.equal(document.getElementById('open-settings').hidden,true);
+  assert.equal(document.getElementById('public-policy').hidden,false);
+  assert.equal(document.querySelectorAll('.task').length,0);
+  assert.equal(document.getElementById('detail').textContent,'');
+  assert.equal(calls.slice(before).some(call=>call.path==='/tasks'),false);
+});
+
+test('switching public accounts discards drafts and the old expanded playlist',async t=>{
+  const {document,app,config}=await setup(t);
+  Object.assign(config,{mode:'public',logged_in:true,account_id:'first'});
+  await app.refresh(true); await app.openTask('unit-task');
+  app.drafts.choose('unit-task',1,'bbbbbbbbbbb');
+  config.account_id='second';
+  await app.refresh(true);
+  assert.equal(app.state.selected,null);
+  assert.equal(app.drafts.choices.size,0);
+  assert.equal(document.getElementById('detail').hidden,true);
+  assert.equal(document.querySelector('.workspace').hidden,false);
+});
+
+test('public data deletion needs its own confirmation',async t=>{
+  const {document,app,config,calls}=await setup(t);
+  Object.assign(config,{mode:'public',logged_in:true,account_id:'first'});
+  await app.refresh(true);
+  document.getElementById('delete-account').click();
+  assert.equal(document.getElementById('delete-dialog').open,true);
+  assert.equal(calls.some(call=>call.path==='/account/delete'),false);
+  document.getElementById('confirm-delete').click();
+  await until(()=>calls.some(call=>call.path==='/account/delete'));
+  assert.equal(calls.filter(call=>call.path==='/account/delete').length,1);
+});

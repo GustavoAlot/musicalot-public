@@ -37,6 +37,11 @@ export function createApplication(document, options = {}) {
   }
 
   function renderTasks() {
+    const present = new Set(state.tasks.map(task => task.id));
+    for (const [id,node] of nodes) if (!present.has(id)) {
+      if (node.contains($('detail'))) $('tasks').appendChild($('detail'));
+      node.remove(); nodes.delete(id);
+    }
     $('tasks-empty').hidden = state.tasks.length > 0;
     for (const [index, task] of state.tasks.entries()) {
       let node = nodes.get(task.id);
@@ -75,6 +80,18 @@ export function createApplication(document, options = {}) {
 
   function renderAuth() {
     const c = state.config, account = c.account;
+    const publicMode = c.mode === 'public';
+    $('open-settings').hidden = publicMode;
+    $('public-welcome').hidden = !publicMode || c.logged_in;
+    document.querySelector('.workspace').hidden = publicMode && !c.logged_in;
+    document.querySelector('.activity').hidden = publicMode && !c.logged_in;
+    $('public-policy').hidden = !publicMode;
+    $('delete-account').hidden = !publicMode || !c.logged_in;
+    $('disconnect').textContent = publicMode ? 'Sair' : 'Desconectar';
+    if (publicMode) {
+      $('deployment-badge').textContent = 'Beta público gratuito';
+      $('footer-copy').textContent = 'Gratuito. Seu histórico é privado e pode ser excluído.';
+    }
     $('connection-badge').textContent = c.connected ? 'Conta conectada' : c.auth.stage === 'waiting' ? 'Aguardando Google' : 'Não conectado';
     $('connection-badge').classList.toggle('connected', c.connected);
     $('auth-status').textContent = c.connected ? `${account?.name || 'Sua conta'}${account?.handle ? ' · ' + account.handle : ''}. Pronta para criar sua playlist.`
@@ -84,7 +101,7 @@ export function createApplication(document, options = {}) {
     $('connect').textContent = c.connected ? 'Trocar conta Google' : 'Continuar com Google';
     $('connect').disabled = ['waiting','verifying'].includes(c.auth.stage);
     $('check-connection').hidden = !c.tokens_saved;
-    $('disconnect').hidden = !c.tokens_saved;
+    $('disconnect').hidden = publicMode ? !c.logged_in : !c.tokens_saved;
     $('cancel-auth').hidden = !['waiting','verifying'].includes(c.auth.stage);
     const signature = JSON.stringify(c.auth);
     if (signature !== authSignature) {
@@ -137,13 +154,29 @@ export function createApplication(document, options = {}) {
     }
     state.polling = true;
     refreshFlight = (async () => {
+      const previousAccount = state.config?.account_id;
       state.config = await api('/config');
+      if (state.config.mode === 'public' && previousAccount !== state.config.account_id) {
+        const detail = $('detail'); $('tasks').appendChild(detail); detail.innerHTML = ''; detail.hidden = true;
+        for (const node of nodes.values()) node.remove(); nodes.clear();
+        drafts.choices.clear(); drafts.open.clear();
+        state.selected = null; state.task = null; state.signature = ''; state.tasks = [];
+        win.sessionStorage.removeItem('musicalot.selectedTask'); confirming = null;
+        $('confirm-description').textContent = '';
+        for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+      }
+      if (state.config.mode === 'public' && !state.config.logged_in) {
+        state.tasks = []; renderAuth(); renderTasks(); return;
+      }
       state.tasks = await api('/tasks');
       if (state.selected && !state.tasks.some(t => t.id === state.selected)) state.selected = null;
       renderAuth(); renderTasks();
       if (state.selected) {
         const identity = state.selected;
-        const task = await api('/tasks/' + identity);
+        const previous = state.task?.id === identity ? state.task.report : null;
+        const revision = !force && state.config.mode === 'public' ? previous?.tracks_revision : null;
+        const task = await api('/tasks/' + identity + (revision ? '?tracks_revision=' + encodeURIComponent(revision) : ''));
+        if (task.report && !Array.isArray(task.report.tracks) && previous) task.report.tracks = previous.tracks;
         if (state.selected === identity) renderDetail(task,force);
       }
     })();
@@ -166,6 +199,7 @@ export function createApplication(document, options = {}) {
   }
 
   function googleSettings(showSetup = false) {
+    if (state.config?.mode === 'public') return;
     $('google-setup').hidden = !showSetup && Boolean(state.config?.oauth_configured);
     $('google-ready').hidden = !$('google-setup').hidden;
     modal('google-dialog');
@@ -195,6 +229,13 @@ export function createApplication(document, options = {}) {
   document.querySelectorAll('[data-close]').forEach(button => button.onclick = () => $(button.dataset.close).close());
   document.querySelectorAll('dialog').forEach(dialog => dialog.addEventListener('close',() => { if (state.task) renderDetail(state.task,true); }));
   $('connect').onclick = () => safe(connectGoogle);
+  $('public-login').onclick = () => safe(connectGoogle);
+  $('delete-account').onclick = () => modal('delete-dialog');
+  $('confirm-delete').onclick = () => safe(async () => {
+    const button = $('confirm-delete'); button.disabled = true;
+    try { await api('/account/delete',{method:'POST'}); $('delete-dialog').close(); await refresh(true); }
+    finally { button.disabled = false; }
+  });
   $('open-settings').onclick = () => googleSettings();
   $('change-client').onclick = () => { $('google-setup').hidden = false; $('google-ready').hidden = true; };
   $('google-ready-connect').onclick = () => safe(connectGoogle);
@@ -273,7 +314,7 @@ export function createApplication(document, options = {}) {
       confirming=task.id;
       const r=task.report;
       $('confirm-title').textContent=r.playlist_id ? 'Continuar sua importação?' : 'Criar sua playlist?';
-      $('confirm-description').textContent=`${r.total-r.skipped} músicas aprovadas${r.skipped ? ' · '+r.skipped+' puladas' : ''}. Conta de destino: ${state.config.account?.name || 'YouTube Music'}.`;
+      $('confirm-description').textContent=`${r.total-r.skipped} músicas aprovadas${r.skipped ? ' · '+r.skipped+' puladas' : ''}. Conta de destino: ${state.config.account?.name || 'YouTube Music'}.${state.config.mode === 'public' ? ' A cota diária do Google é compartilhada por todas as contas deste site.' : ''}`;
       $('confirm-create').textContent=r.playlist_id ? 'Sim, continuar importação →' : 'Sim, criar playlist →';
       modal('confirm-dialog');
     }
@@ -286,6 +327,11 @@ export function createApplication(document, options = {}) {
   });
 
   const ready = safe(() => refresh());
-  if (options.poll !== false) timer=win.setInterval(() => safe(() => refresh()),2000);
+  let lastPoll=0;
+  if (options.poll !== false) timer=win.setInterval(() => {
+    if (document.visibilityState==='hidden') return;
+    if (state.config?.mode==='public' && Date.now()-lastPoll<5000) return;
+    lastPoll=Date.now(); safe(() => refresh());
+  },2000);
   return {state,drafts,ready,refresh,openTask,renderDetail,destroy() { if (timer) win.clearInterval(timer); }};
 }

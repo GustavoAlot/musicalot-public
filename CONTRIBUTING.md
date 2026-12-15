@@ -4,7 +4,7 @@ Use Python 3.11+ para a aplicação e Node 24 para os testes da interface. A exe
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[web,dev]"
+.\.venv\Scripts\python -m pip install -e ".[production,dev]"
 npm.cmd ci --ignore-scripts
 ```
 

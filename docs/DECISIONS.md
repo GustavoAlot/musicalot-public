@@ -39,3 +39,9 @@ Rejeição por cota pausa com progresso salvo. A retomada após a renovação é
 ## Escopo local
 
 O servidor escuta em `127.0.0.1`, aceita hosts locais e exige token de sessão nas mutações. Não há isolamento de múltiplos usuários. Cada pessoa que clona configura sua própria integração Google. Um serviço público requer outra etapa de implementação, com sessões e isolamento de contas, credenciais, arquivos e tarefas.
+
+## Entrada pública preparada
+
+`musicalot production` usa uma fábrica separada e configuração obrigatória pelo ambiente. Sessões HTTP-only com cookies Secure e CSRF vinculam o navegador ao login Google; a área de trabalho deriva da identidade OpenID e do canal YouTube. O cliente é configurado pelo operador e não pode ser substituído por uploads no site.
+
+PostgreSQL mantém registros por área de trabalho, tokens criptografados e arquivos comprimidos recuperáveis após perder o cache. Uma trava de sessão coordena uma instância e um executor limitado. Exclusão invalida sessões e gerações de autorização para bloquear gravações atrasadas. A interface pública oferece login, logout, exclusão de dados e páginas de privacidade/condições; evita repetir listas inalteradas no polling. O processo local e seu armazenamento permanecem separados. Os limites e a validação hospedada pendente estão em `PRODUCTION.md`.

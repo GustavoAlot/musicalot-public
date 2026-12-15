@@ -2,7 +2,7 @@
 
 Exporta playlists públicas do Spotify para CSV/JSON e importa arquivos independentes no YouTube Music. Funciona localmente, sem TuneMyMusic, Soundiiz, Exportify, assinatura ou servidor pago.
 
-O uso foi definido em dois modos: **local**, em que quem clona o projeto configura seu próprio cliente Google, e **produção**, em que o responsável pelo site configura a integração no servidor e cada usuário apenas escolhe sua conta Google e autoriza. A implementação atual atende ao uso local de uma pessoa. O modo público para várias pessoas ainda requer isolamento de sessões, credenciais, arquivos e tarefas; não está pronto para publicação.
+O projeto oferece dois modos: **local**, em que quem clona configura seu próprio cliente Google, e **público**, em que quem mantém o site configura a integração uma vez e cada usuário entra com Google. A preparação do beta público inclui sessões, isolamento de dados, tokens criptografados, PostgreSQL e arquivos de deploy para Render Free + Supabase Free. O ambiente hospedado ainda precisa ser criado e validado; siga [o guia de produção](docs/PRODUCTION.md).
 
 **Resultado real em 15/12/2026:** uma playlist foi exportada com **1.512/1.512 faixas**, na ordem original; CSV e JSON foram relidos e comparados integralmente. A transferência confirmada criou uma playlist privada e adicionou **197 músicas**, então pausou pelo limite do Google com o progresso salvo. A transferência completa ainda não foi concluída. Os arquivos pessoais e as credenciais ficam fora do Git. Veja [validação](docs/VALIDATION.md).
 
@@ -209,7 +209,7 @@ O script real requer uma exportação prévia no caminho informado por `--export
 
 ## Publicação do código
 
-O código pode ser preparado para compartilhamento do uso **local**. A publicação de um serviço Web para várias pessoas continua pendente.
+O código pode ser compartilhado para uso local. O deploy do beta público segue o [guia de produção](docs/PRODUCTION.md); criar o serviço e concluir a verificação Google ainda são etapas de quem mantém a instalação.
 
 Os procedimentos de revisão e publicação estão em [publicação](docs/PUBLISHING.md). Para contribuir, siga a organização de branches e commits em [CONTRIBUTING.md](CONTRIBUTING.md).
 

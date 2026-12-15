@@ -41,3 +41,11 @@ O wheel foi gerado e inspecionado: contém os sete arquivos de `static/` e não 
 A transferência integral e a retomada real após renovação da cota ainda não foram concluídas. A recusa real de uma ocorrência repetida e uma renovação OAuth forçada não têm validação dedicada; seus caminhos foram testados com respostas controladas.
 
 Linux/macOS, outras versões de Python e a interface renderizada em um navegador real não foram executados nesta revisão. O runtime de navegador disponível não tinha um navegador conectado. A licença foi adiada por decisão do autor.
+
+## Preparação do beta público
+
+A suíte atual passou com **115 testes Python e 24 testes da interface**. Os casos adicionais verificam sessões seguras, rotação do cookie, vínculo do OAuth ao navegador, PKCE, cancelamento durante a troca do código, isolamento entre duas contas, bloqueio de leitura/revisão/retomada/download de tarefas de outra conta, exclusão e gravações atrasadas. Tokens são criptografados e vinculados à área de trabalho; uma credencial copiada entre áreas é recusada. A renovação usa o cofre criptografado sem criar arquivos de token.
+
+**19 testes de persistência e login também passaram com PostgreSQL 18.7 real**, em servidor temporário na interface de loopback, com certificado TLS e `sslmode=verify-full`. Os binários oficiais foram conferidos pelo SHA-256 publicado pelo fornecedor. O servidor de teste foi encerrado ao final. Google foi simulado nesses testes; nenhuma conta real ou playlist foi modificada nessa etapa.
+
+O deploy foi preparado para Render Free + Supabase Free, com imagem Python oficial identificada por digest, configuração de segredos, health checks e documentação. Docker não está instalado neste ambiente, portanto não foi executado um build da imagem. Contas hospedadas, o deploy real, o OAuth no domínio público e a verificação do aplicativo Google continuam pendentes. Consulte `PRODUCTION.md`.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -41,8 +42,20 @@ def main(argv=None):
     transfer.add_argument("--limit", type=int)
     serve = subs.add_parser("serve", help="Abrir interface local em http://127.0.0.1:8765.")
     serve.add_argument("--port", type=int, default=8765)
+    production = subs.add_parser("production", help="Servidor público com configuração de produção pelo ambiente.")
+    production.add_argument("--port", type=int)
     args = parser.parse_args(argv)
     try:
+        if args.command == "production":
+            import uvicorn
+            port = args.port if args.port is not None else int(os.getenv("PORT", "10000"))
+            if not 1 <= port <= 65535:
+                raise ValueError("Porta de produção inválida.")
+            uvicorn.run("musicalot.public:create_public_app",factory=True,host="0.0.0.0",port=port,
+                        workers=1,access_log=False,proxy_headers=True,
+                        forwarded_allow_ips=os.getenv("FORWARDED_ALLOW_IPS","127.0.0.1"),
+                        timeout_graceful_shutdown=90)
+            return 0
         if args.command == "serve":
             import uvicorn
             from .web import create_app
