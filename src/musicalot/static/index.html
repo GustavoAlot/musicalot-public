@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101410">
+  <title>Musicalot · Spotify para YouTube Music</title>
+  <link rel="stylesheet" href="/static/style.css?v=3">
+  <script type="module" src="/static/app.js?v=4"></script>
+</head>
+<body>
+<header class="topbar"><a href="/" class="brand"><span class="mark" aria-hidden="true">m.</span>musicalot</a><span class="local-badge"><span class="dot"></span> Rodando no seu computador</span></header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">SPOTIFY <span aria-hidden="true">→</span> YOUTUBE MUSIC</p>
+    <h1>Troque de app.<br>Leve suas playlists<span class="accent">.</span></h1>
+    <p class="lead">Cole o link, confira as músicas e crie sua playlist no YouTube Music.</p>
+  </section>
+  <div id="notice" class="notice" role="status" hidden><span id="notice-text"></span><button id="dismiss-notice" type="button" aria-label="Fechar aviso">×</button></div>
+  <div class="workspace">
+    <section class="card transfer-card" aria-labelledby="transfer-title">
+      <div class="card-heading"><span class="step-label">COMECE AQUI</span><span class="pill">Sem login no Spotify</span></div>
+      <h2 id="transfer-title">Qual playlist vamos transferir?</h2>
+      <p class="description">Use o link de qualquer playlist pública do Spotify.</p>
+      <form id="transfer-form">
+        <label for="transfer-url">Link da playlist</label>
+        <input id="transfer-url" name="url" type="url" required placeholder="https://open.spotify.com/playlist/…" autocomplete="off" spellcheck="false">
+        <details class="sample-settings"><summary>Quer testar primeiro com poucas músicas?</summary><fieldset class="sample-options"><legend class="sr-only">Quantidade de músicas para buscar</legend><label><input type="radio" name="sample" value="" checked> Playlist inteira</label><label><input type="radio" name="sample" value="5"> Primeiras 5 músicas</label><label><input type="radio" name="sample" value="20"> Primeiras 20 músicas</label></fieldset><p class="help">O backup sempre inclui a playlist inteira. A amostra limita apenas a busca no YouTube Music.</p></details>
+        <button class="primary" type="submit">Transferir playlist <span aria-hidden="true">→</span></button>
+      </form>
+      <ol class="flow-steps"><li><span>1</span> Buscar músicas</li><li><span>2</span> Revisar pendências</li><li><span>3</span> Criar playlist</li></ol>
+      <p class="help">Escolhemos automaticamente o melhor resultado acima de 50%. Você pode trocar a versão antes de criar a playlist.</p>
+      <div class="secondary-tools"><span>Quer fazer só uma parte?</span><div><button class="text-button" id="open-import" type="button">Já tenho um CSV ou JSON <span aria-hidden="true">↗</span></button><button class="text-button" id="open-export" type="button">Só exportar do Spotify <span aria-hidden="true">↗</span></button></div></div>
+    </section>
+    <aside class="sidebar">
+      <section class="card connection" aria-labelledby="connection-title"><div class="section-title"><h2 id="connection-title">YouTube Music</h2><span class="service-icon" aria-hidden="true">▶</span></div><span id="connection-badge" class="connection-badge">Não conectado</span><p id="auth-status">Você pode buscar as músicas agora e conectar sua conta quando for criar a playlist.</p><button id="connect" class="secondary" type="button">Continuar com Google</button><div id="auth-code" hidden></div><div class="connection-actions"><button id="check-connection" class="text-button" type="button" hidden>Verificar conexão</button><button id="cancel-auth" class="text-button" type="button" hidden>Cancelar conexão</button><button id="disconnect" class="text-button" type="button" hidden>Desconectar</button><button id="open-settings" class="text-button" type="button">Configuração do aplicativo</button></div></section>
+      <p class="backup-note"><span aria-hidden="true">↳</span> Seu backup em CSV e JSON fica disponível durante a transferência.</p>
+    </aside>
+  </div>
+  <section class="activity" aria-labelledby="activity-title"><div class="section-title"><div><p class="eyebrow">ACOMPANHE A TRANSFERÊNCIA</p><h2 id="activity-title">Suas playlists</h2></div><button id="refresh" class="text-button" type="button">Atualizar ↻</button></div><div id="tasks" class="task-list"><div class="empty" id="tasks-empty">Cole uma playlist para começar.<span>As músicas encontradas e as pendências vão aparecer aqui.</span></div><section id="detail" class="detail" hidden aria-label="Músicas e correspondências"></section></div></section>
+</main>
+<footer><a href="/" class="brand">musicalot.</a><span>Gratuito. Seus arquivos ficam com você.</span></footer>
+<dialog id="import-dialog" aria-labelledby="import-title"><div class="dialog-heading"><h2 id="import-title">Já tem um arquivo?</h2><button class="icon-button" data-close="import-dialog" type="button" aria-label="Fechar">×</button></div><p>Envie seu CSV ou JSON para buscar as músicas no YouTube Music e revisar os resultados.</p><form id="import-form"><label for="import-file" class="file-label">Arquivo da playlist</label><input id="import-file" type="file" accept=".json,.csv" required><button class="primary" type="submit">Buscar músicas do arquivo <span aria-hidden="true">→</span></button></form></dialog>
+<dialog id="export-dialog" aria-labelledby="export-title"><div class="dialog-heading"><h2 id="export-title">Só exportar a playlist</h2><button class="icon-button" data-close="export-dialog" type="button" aria-label="Fechar">×</button></div><p>Guarde todas as músicas, na ordem original, em CSV e JSON.</p><form id="export-form"><label for="export-url">Link público do Spotify</label><input id="export-url" type="url" required placeholder="https://open.spotify.com/playlist/…" autocomplete="off"><button class="primary" type="submit">Gerar meus arquivos <span aria-hidden="true">↓</span></button></form></dialog>
+<dialog id="google-dialog" aria-labelledby="google-title"><div class="dialog-heading"><h2 id="google-title">Configuração do aplicativo</h2><button class="icon-button" data-close="google-dialog" type="button" aria-label="Fechar">×</button></div><div id="google-setup"><p>Esta etapa é para quem instala ou mantém o Musicalot. Configure a integração Google uma vez; no uso normal, basta clicar em Continuar com Google e autorizar a conta.</p><ol class="setup-steps"><li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">Abra o Google Cloud ↗</a>, crie um projeto e ative a <strong>YouTube Data API v3</strong>.</li><li>Em <strong>Google Auth Platform</strong>, configure o app e inclua seu e-mail em <strong>Público-alvo → Usuários de teste</strong>.</li><li>Em <strong>Clientes</strong>, crie um cliente OAuth do tipo <strong>App para computador</strong> e baixe o arquivo JSON.</li><li>Selecione esse arquivo abaixo. Ele fica salvo somente neste computador.</li></ol><form id="client-form"><label for="client-file">Arquivo JSON do cliente Google</label><input id="client-file" type="file" accept=".json" required><button class="primary" type="submit">Salvar configuração <span aria-hidden="true">→</span></button></form><p class="help">Já tem um cliente Web? Cadastre o endereço <code id="callback-url"></code> nos URIs de redirecionamento autorizados.</p></div><div id="google-ready" hidden><p>Configuração salva. O Google vai abrir em outra aba para você escolher a conta e permitir o acesso às playlists.</p><button class="primary" id="google-ready-connect" type="button">Continuar com Google <span aria-hidden="true">↗</span></button><button class="text-button" id="change-client" type="button">Usar outro arquivo de configuração</button></div><p class="help">Sua senha é informada somente ao Google. O Musicalot não lê cookies do navegador.</p></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-heading"><h2 id="confirm-title">Criar sua playlist?</h2><button class="icon-button" data-close="confirm-dialog" type="button" aria-label="Fechar">×</button></div><p id="confirm-description"></p><p class="help">A playlist será privada. A ordem e as músicas repetidas serão preservadas.</p><p class="help">Com a cota padrão do Google, cabem cerca de 200 adições por dia neste projeto. Playlists maiores pausam com o progresso salvo; você pode continuar quando a cota renovar.</p><div class="dialog-actions"><button class="secondary" data-close="confirm-dialog" type="button">Voltar à revisão</button><button id="confirm-create" class="primary" type="button">Sim, criar playlist <span aria-hidden="true">→</span></button></div></dialog>
+</body>
+</html>
