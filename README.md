@@ -22,6 +22,8 @@ python -m venv .venv
 
 Abra **http://127.0.0.1:8765**. O fluxo principal é **Transferir playlist**: cole a URL, acompanhe a busca, resolva as pendências e confirme a criação. **Já tenho um CSV ou JSON** e **Só exportar do Spotify** são ferramentas secundárias. Há progresso, pausa/retomada, downloads e filtros diretos para encontradas, duvidosas e não encontradas. Selecionar um candidato deixa uma escolha em rascunho; ela só é salva ao clicar em **Usar esta versão**, sem ser perdida pelas atualizações automáticas. Uma tarefa interrompida pelo encerramento do servidor aparece pausada no próximo início.
 
+Local e produção usam a mesma `main` e o mesmo comando `musicalot serve`. A variável `MUSICALOT_ENV` seleciona `local` (padrão) ou `production`. No Render e no Docker, ela já está definida como `production`; os segredos são configurados no ambiente da hospedagem. O modo público exige a instalação extra `.[production]` e os parâmetros do [guia de produção](docs/PRODUCTION.md). Valores desconhecidos da variável são recusados, sem iniciar outro modo por engano.
+
 O histórico identifica **Só extração**, **Importação de arquivo** e **Transferência completa** separadamente do status da operação. **Ver músicas e pendências** expande o próprio item; clicar novamente recolhe. A lista tem rolagem interna, sem navegar para outro bloco no fim da página. Confirmar uma versão ou pular uma música retorna à primeira página e ao início dessa lista, mantendo o filtro. Atualizações em segundo plano preservam sua posição enquanto você lê os resultados.
 
 Para reproduzir todas as versões testadas:

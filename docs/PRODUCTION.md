@@ -1,6 +1,6 @@
 # Beta público gratuito
 
-A aplicação oferece dois comandos: `musicalot serve` para uso local e `musicalot production` para o site público. No site, cada pessoa entra com Google; o servidor separa contas, tokens, arquivos e tarefas. A instalação local continua usando seus arquivos e seu próprio cliente OAuth.
+O código mais atual fica na `main`, para os dois ambientes. O mesmo comando, `musicalot serve`, seleciona o modo por `MUSICALOT_ENV`: `local` é o padrão e `production` inicia o site público. Docker e Render já definem `production`; quem roda localmente não precisa definir a variável. O atalho `musicalot production` continua aceito. No site, cada pessoa entra com Google; o servidor separa contas, tokens, arquivos e tarefas.
 
 O deploy preparado combina **Render Free** e **Supabase Free**. Comece sem contratar planos, discos, IPv4 dedicado ou complementos pagos. O endereço `https://NOME.onrender.com` fornecido pelo Render dispensa comprar um domínio. Os planos gratuitos podem suspender serviços, limitar tráfego ou mudar suas condições; isto é um beta, sem disponibilidade contínua garantida. [Render](https://render.com/docs/free), [Supabase](https://supabase.com/pricing).
 
@@ -41,7 +41,7 @@ python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_b
 
 Guarde a chave como segredo. Preserve-a em reinícios e novos deploys: trocá-la sem migrar os dados impede descriptografar os tokens existentes. Não publique a chave em commits, capturas de tela ou conversas.
 
-No Render, crie um **Blueprint** a partir do repositório e da branch `release/production-beta`, usando `render.yaml`. Autorize somente o repositório necessário no GitHub. O arquivo solicita um único Web Service no plano **Free**, sem banco pago ou disco persistente.
+No Render, crie um **Blueprint** a partir do repositório e da branch `main`, usando `render.yaml`. Autorize somente o repositório necessário no GitHub. O arquivo solicita um único Web Service no plano **Free**, sem banco pago ou disco persistente, com `MUSICALOT_ENV=production`.
 
 Preencha os segredos solicitados:
 

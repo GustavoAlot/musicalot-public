@@ -40,13 +40,16 @@ def main(argv=None):
     transfer.add_argument("url")
     transfer.add_argument("--output", type=Path, default=Path("exports/playlist"))
     transfer.add_argument("--limit", type=int)
-    serve = subs.add_parser("serve", help="Abrir interface local em http://127.0.0.1:8765.")
-    serve.add_argument("--port", type=int, default=8765)
-    production = subs.add_parser("production", help="Servidor público com configuração de produção pelo ambiente.")
+    serve = subs.add_parser("serve", help="Iniciar o servidor; MUSICALOT_ENV escolhe local (padrão) ou production.")
+    serve.add_argument("--port", type=int)
+    production = subs.add_parser("production", help="Atalho para iniciar explicitamente o modo production.")
     production.add_argument("--port", type=int)
     args = parser.parse_args(argv)
     try:
-        if args.command == "production":
+        mode = os.getenv("MUSICALOT_ENV", "local").strip().lower() if args.command == "serve" else None
+        if args.command == "serve" and mode not in ("local", "production"):
+            raise ValueError("MUSICALOT_ENV deve ser local ou production.")
+        if args.command == "production" or args.command == "serve" and mode == "production":
             import uvicorn
             port = args.port if args.port is not None else int(os.getenv("PORT", "10000"))
             if not 1 <= port <= 65535:
@@ -59,7 +62,10 @@ def main(argv=None):
         if args.command == "serve":
             import uvicorn
             from .web import create_app
-            uvicorn.run(create_app(args.data_dir), host="127.0.0.1", port=args.port, access_log=False)
+            port = args.port if args.port is not None else 8765
+            if not 1 <= port <= 65535:
+                raise ValueError("Porta local inválida.")
+            uvicorn.run(create_app(args.data_dir), host="127.0.0.1", port=port, access_log=False)
             return 0
         if args.command == "auth":
             from .auth import start, finish

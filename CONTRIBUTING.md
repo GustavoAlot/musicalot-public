@@ -12,6 +12,8 @@ npm.cmd ci --ignore-scripts
 
 Parta da `main` atualizada e crie uma branch por funcionalidade ou correção:
 
+A `main` é a referência atual para todos os ambientes. As branches de trabalho são temporárias; local e produção são selecionados pelo ambiente, não por branches permanentes diferentes.
+
 - `feat/descricao`: funcionalidade nova.
 - `fix/descricao`: correção de comportamento existente.
 - `docs/descricao`: documentação.
