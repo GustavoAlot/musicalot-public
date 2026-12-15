@@ -1,0 +1,43 @@
+# Validação
+
+Data: 15/12/2026. Ambiente executado: Windows, Python 3.14.6, SpotifyScraper 3.9.2 e ytmusicapi 1.12.4. Dependências fixadas em `requirements-lock.txt`.
+
+## Testes automatizados
+
+**95 testes Python e 21 testes da interface passaram.** Cobrem contrato CSV/JSON, paginação, recusa de extração parcial, matching, limite estrito de 50%, decisões manuais, importação, locks, proteção HTTP, configuração Google e OAuth com PKCE.
+
+As falhas simuladas incluem resposta perdida de criação/adição, inserção parcial, edição externa, cota esgotada, HTTP 409 temporário, ocorrência já aplicada e duplicata recusada. Conferência do prefixo, limite de tentativas e preservação da pendência são verificados. As respostas controladas de OAuth cobrem estado de uso único, cancelamento, expiração e ausência de segredos nas respostas.
+
+Os testes da interface usam happy-dom 21.0.4. Cobrem confirmação separada da seleção, preservação de rascunhos e cliques durante atualizações, tipos no histórico, expansão no próprio item, filtros, rolagem interna e confirmação explícita da criação. Não equivalem a uma revisão visual em navegador.
+
+`pip check`, compilação Python, verificação de sintaxe JavaScript e `git diff --check` passaram. Starlette emite um aviso de depreciação sobre httpx no TestClient, sem falhar os testes.
+
+## Integração real
+
+| Verificação | Resultado observado |
+|---|---|
+| Playlist pública Spotify | 1.512/1.512 faixas recuperadas em 16 páginas |
+| CSV e JSON | Relidos e comparados integralmente, com posições contínuas e ordem preservada |
+| Faixas indisponíveis | 8 ocorrências preservadas com seus metadados |
+| ISRC | Não fornecido pelo endpoint público; mantido nulo |
+| Revisão da playlist | Conferida entre páginas e na leitura final |
+| Busca no YouTube Music | Executada com metadados reais, sem modificar contas |
+| Google OAuth | Autorização real com cliente Web e usuário de teste |
+| API oficial | Conta e biblioteca responderam HTTP 200 |
+| Transferência confirmada | Playlist privada criada e 197 músicas adicionadas |
+| Retomada | Conferência real do prefixo com 81 itens; mesma playlist retomada sem nova criação |
+| Limite do Google | Operação pausada com 197 adições, estado persistido e nenhuma adição pendente de confirmação |
+
+Os dados, nomes de conta, arquivos exportados e credenciais usados nessas verificações ficam fora do repositório. Nenhum serviço comercial intermediário foi usado.
+
+## Instalação independente
+
+Uma cópia dos arquivos de código foi instalada em um ambiente virtual vazio, sem dados ou credenciais da instalação original. `pip install -e ".[web,dev]"`, `pip check`, `musicalot --help` e todos os testes Python passaram nesse ambiente. A página inicial, a configuração sem conta conectada e os arquivos complementares da interface responderam HTTP 200 pelo TestClient.
+
+O wheel foi gerado e inspecionado: contém os sete arquivos de `static/` e não inclui os diretórios de dados, credenciais ou exportações. A checagem de distribuição também compara arquivos com padrões e valores sensíveis locais, sem imprimi-los.
+
+## Limites desta validação
+
+A transferência integral e a retomada real após renovação da cota ainda não foram concluídas. A recusa real de uma ocorrência repetida e uma renovação OAuth forçada não têm validação dedicada; seus caminhos foram testados com respostas controladas.
+
+Linux/macOS, outras versões de Python e a interface renderizada em um navegador real não foram executados nesta revisão. O runtime de navegador disponível não tinha um navegador conectado. A licença foi adiada por decisão do autor.
