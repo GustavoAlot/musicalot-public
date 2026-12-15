@@ -16,6 +16,7 @@ Source = "https://github.com/GustavoAlot/musicalot"
 [project.optional-dependencies]
 web = ["fastapi==0.168.1", "uvicorn==0.57.0", "python-multipart==0.0.34"]
 dev = ["pytest==9.2.0"]
+production = ["fastapi==0.168.1", "uvicorn==0.57.0", "python-multipart==0.0.34", "cryptography==51.0.1", "psycopg[binary]==3.3.10", "psycopg-pool==3.3.4"]
 
 [project.scripts]
 musicalot = "musicalot.cli:main"

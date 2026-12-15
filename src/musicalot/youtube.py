@@ -39,7 +39,8 @@ class YouTube:
         self._session = TimeoutSession()
         self.client = YTMusic(requests_session=self._session)
         from .official_youtube import OfficialYouTube
-        self.official = OfficialYouTube(auth, self._session) if auth else None
+        self.official = OfficialYouTube(auth, self._session, token_store=getattr(store, "token_store", None),
+                                       config=getattr(store, "oauth_config", None)) if auth else None
         self._lock = threading.Lock()
         self._last = 0.0
 

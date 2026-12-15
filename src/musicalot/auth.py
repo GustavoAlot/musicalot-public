@@ -13,14 +13,18 @@ from .credentials import private_write
 from .youtube import oauth_credentials
 
 
-def save_token(raw: dict, path: Path):
+def normalize_token(raw: dict) -> dict:
     if not all(raw.get(k) for k in ("access_token", "refresh_token", "scope", "token_type", "expires_in")):
         raise ValueError("O Google não retornou a autorização completa. Reconecte e conceda acesso ao YouTube.")
     if "https://www.googleapis.com/auth/youtube" not in raw["scope"].split():
         raise ValueError("A permissão para gerenciar playlists do YouTube não foi concedida.")
     token = {k: raw[k] for k in ("access_token", "refresh_token", "scope", "token_type", "expires_in")}
     token["expires_at"] = int(time.time()) + int(raw["expires_in"])
-    private_write(path, token)
+    return token
+
+
+def save_token(raw: dict, path: Path):
+    private_write(path, normalize_token(raw))
 
 
 class BrowserOAuth:

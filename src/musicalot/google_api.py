@@ -55,7 +55,10 @@ def account_profile(data: dict) -> dict:
         raise ConnectionIssue("youtube_channel_missing", "Nenhum canal YouTube foi encontrado nesta conta. Abra o YouTube com essa conta e conclua sua configuração antes de verificar novamente.")
     snippet = items[0].get("snippet", {})
     handle = snippet.get("customUrl")
-    return {"accountName": snippet.get("title") or "Conta YouTube", "channelHandle": handle if isinstance(handle, str) and handle.startswith("@") else None}
+    profile = {"accountName": snippet.get("title") or "Conta YouTube", "channelHandle": handle if isinstance(handle, str) and handle.startswith("@") else None}
+    if isinstance(items[0].get("id"), str):
+        profile["channelId"] = items[0]["id"]
+    return profile
 
 
 def read_account(authorization: str, session) -> dict:

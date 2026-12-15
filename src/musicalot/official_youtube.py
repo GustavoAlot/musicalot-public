@@ -20,9 +20,10 @@ class OfficialYouTube:
     provider_name = "youtube_data_api"
     base_url = "https://www.googleapis.com/youtube/v3/"
 
-    def __init__(self, auth_path: Path, session):
+    def __init__(self, auth_path: Path, session, *, token_store=None, config=None):
         self.auth_path, self.session = auth_path, session
-        self.config = client_config(auth_path.parent / "client.json")
+        self.token_store, self._token = token_store, None
+        self.config = config or client_config(auth_path.parent / "client.json")
         if not self.config:
             raise ConnectionIssue("client_missing", "Configure o cliente Google antes de conectar sua conta.")
         self._token_lock = threading.Lock()
@@ -32,7 +33,7 @@ class OfficialYouTube:
     def _authorization(self):
         with self._token_lock:
             try:
-                token = json.loads(self.auth_path.read_text(encoding="utf-8"))
+                token = (self._token or self.token_store.load()) if self.token_store is not None else json.loads(self.auth_path.read_text(encoding="utf-8"))
                 if not token.get("access_token") or not token.get("refresh_token"):
                     raise ValueError()
                 expires_at = int(token.get("expires_at", 0))
@@ -47,17 +48,24 @@ class OfficialYouTube:
                     fresh = response.json()
                     if response.status_code != 200 or not fresh.get("access_token") or fresh.get("error"):
                         raise ValueError()
-                    from .auth import save_token
+                    from .auth import normalize_token, save_token
                     token.update(fresh)
-                    save_token(token, self.auth_path)
+                    if self.token_store is None:
+                        save_token(token, self.auth_path)
+                    else:
+                        token = normalize_token(token)
+                        self.token_store.save(token)
                 except (ValueError, AttributeError):
                     raise ConnectionIssue("authorization_expired", "Não foi possível renovar a autorização Google. Reconecte sua conta.") from None
+            self._token = token
             return "Bearer " + token["access_token"]
 
     def _request(self, method, resource, *, params=None, body=None, write=False):
         with self._request_lock:
             for attempt in range(5):
                 authorization = self._authorization()
+                if write and self.token_store is not None:
+                    self.token_store.assert_owner()
                 time.sleep(max(0, 0.25 - (time.monotonic() - self._last)))
                 self._last = time.monotonic()
                 try:
