@@ -12,8 +12,8 @@ from musicalot.persistence import PersistentStore, Repository
 
 
 @pytest.fixture
-def repository(tmp_path):
-    repo = Repository(Fernet.generate_key().decode(),test_sqlite=tmp_path/'records.sqlite3')
+def repository(repository_factory):
+    repo = repository_factory(Fernet.generate_key().decode())
     yield repo
     repo.close()
 
@@ -27,6 +27,7 @@ def test_namespaces_with_identical_keys_and_counts_are_isolated(repository,tmp_p
     assert second.counts('tracks') == [('not_found',None,1)]
     assert first.get('tracks','same')['decision']=='automatic'
     assert len(second.values('tracks'))==1
+    assert first.revision('tracks')!=first.revision('missing')
 
 
 def test_files_restore_after_loss_of_entire_cache_with_new_directory(repository,tmp_path):
@@ -59,7 +60,7 @@ def test_oauth_tokens_are_encrypted_and_deletion_is_tenant_scoped(repository):
     repository.token('first',first)
     repository.token('second',{'access_token':'second-access'})
     with repository.connection() as db:
-        saved = db.execute('SELECT value FROM musicalot_tokens WHERE namespace=?',('first',)).fetchone()[0]
+        saved = repository.execute(db,f'SELECT value FROM {repository.table("tokens")} WHERE namespace=?',('first',)).fetchone()[0]
     assert b'first-access' not in saved and b'first-refresh' not in saved
     assert repository.token('first')==first
     repository.new_session('one','csrf','first',time.time()+100)
@@ -67,6 +68,30 @@ def test_oauth_tokens_are_encrypted_and_deletion_is_tenant_scoped(repository):
     repository.delete_user('first')
     assert repository.token('first') is None and repository.session('one') is None
     assert repository.token('second')['access_token']=='second-access' and repository.session('two') is not None
+
+
+def test_encrypted_token_cannot_be_transplanted_to_another_user(repository):
+    repository.token('first',{'access_token':'first-access'})
+    repository.token('second',{'access_token':'second-access'})
+    with repository.connection() as db:
+        encrypted=repository.execute(db,f'SELECT value FROM {repository.table("tokens")} WHERE namespace=?',('first',)).fetchone()[0]
+        repository.execute(db,f'UPDATE {repository.table("tokens")} SET value=? WHERE namespace=?',(encrypted,'second'))
+    with pytest.raises(ValueError,match='pertence'):
+        repository.token('second')
+
+
+def test_deleted_account_rejects_late_writes_even_after_new_consent(repository,tmp_path):
+    old=PersistentStore(repository,'first',tmp_path/'old',{})
+    old.put('tasks','before',{'id':'before'})
+    repository.delete_user('first')
+    with pytest.raises(ValueError,match='encerrada'):
+        old.put('tasks','late',{'id':'late'})
+    repository.enable_user('first')
+    new=PersistentStore(repository,'first',tmp_path/'new',{})
+    new.put('tasks','new',{'id':'new'})
+    with pytest.raises(ValueError,match='encerrada'):
+        old.token_store.save({'access_token':'late-secret'})
+    assert [row['id'] for row in new.values('tasks')]==['new']
 
 
 def test_flow_is_bound_to_session_single_use_and_cancelled_while_exchanging(repository):
@@ -84,8 +109,24 @@ def test_expired_sessions_and_flows_are_not_accepted(repository):
     assert repository.session('expired') is None
     repository.flow('first','state','verifier')
     with repository.connection() as db:
-        db.execute('UPDATE musicalot_flows SET expires=0')
+        db.execute(f'UPDATE {repository.table("flows")} SET expires=0')
     assert repository.flow('first','state') is None
+
+
+def test_refresh_uses_the_encrypted_vault_without_writing_token_files(repository,tmp_path):
+    from musicalot.official_youtube import OfficialYouTube
+    from test_official_youtube import Session,Response
+    store=PersistentStore(repository,'first',tmp_path/'cache',{})
+    store.token_store.save({'access_token':'expired-access','refresh_token':'retained-refresh','expires_at':0,
+        'expires_in':3600,'token_type':'Bearer','scope':'https://www.googleapis.com/auth/youtube'})
+    session=Session(Response({'access_token':'renewed-access','expires_in':3600,'token_type':'Bearer'}),
+                    Response({'items':[{'snippet':{'title':'Test'}}]}))
+    token_path=tmp_path/'unused/oauth.json'
+    adapter=OfficialYouTube(token_path,session,config={'client_id':'unit','client_secret':'unit-secret'},token_store=store.token_store)
+    assert adapter.account()['accountName']=='Test'
+    assert store.token_store.load()['refresh_token']=='retained-refresh'
+    assert store.token_store.load()['access_token']=='renewed-access'
+    assert not token_path.exists()
 
 
 def test_public_settings_reject_insecure_origin_and_hide_secrets(tmp_path):

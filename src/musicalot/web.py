@@ -42,16 +42,17 @@ class ApplyRequest(BaseModel):
     retry_uncertain: bool = False
 
 
-def create_app(data_dir: Path = Path("data")):
-    store = Store(data_dir.resolve())
+def create_app(data_dir: Path = Path("data"), *, store_override=None, shared_executor=None, local_security=True, max_tasks=None, max_tracks=None, max_upload_bytes=100_000_000):
+    store = store_override if store_override is not None else Store(data_dir.resolve())
     data_dir = store.directory
     auth_path = data_dir.parent / "secrets" / "oauth.json"
     client_path = auth_path.parent / "client.json"
     browser_oauth = BrowserOAuth(auth_path)
     app = FastAPI(title="Musicalot", docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    if local_security:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     csrf = secrets.token_urlsafe(32)
-    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="musicalot")
+    executor = shared_executor if shared_executor is not None else ThreadPoolExecutor(max_workers=1, thread_name_prefix="musicalot")
     active, guards = {}, threading.Lock()
     writing = set()
     auth_state = {"stage": "idle"}
@@ -78,8 +79,8 @@ def create_app(data_dir: Path = Path("data")):
             store.put("tasks", task["id"], task)
 
     @app.middleware("http")
-    async def local_security(request: Request, call_next):
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
+    async def request_security(request: Request, call_next):
+        if local_security and request.method not in ("GET", "HEAD", "OPTIONS"):
             if request.headers.get("X-Musicalot-Token") != csrf:
                 return JSONResponse({"detail": "Recarregue a página local para autorizar esta ação."}, status_code=403)
             origin = request.headers.get("origin")
@@ -124,6 +125,8 @@ def create_app(data_dir: Path = Path("data")):
                 with store.lock("task-" + identity):
                     patch(identity, status="running")
                     def progress(value):
+                        if max_tracks is not None and value.get("total", 0) > max_tracks:
+                            raise ValueError(f"O beta público aceita até {max_tracks} faixas por operação.")
                         if event.is_set() and "extracted" in value:
                             raise InterruptedError()
                         updates = {"progress": value}
@@ -133,7 +136,7 @@ def create_app(data_dir: Path = Path("data")):
 
                     importer = None
                     if action == "apply":
-                        if not auth_path.exists():
+                        if not has_tokens():
                             raise ValueError("Conecte sua conta do YouTube Music primeiro.")
                         importer = Importer(store, YouTube(store, auth_path), progress, event.is_set)
                         result = importer.apply(task["import_id"], confirmed=True, retry_uncertain=retry_uncertain)
@@ -142,6 +145,8 @@ def create_app(data_dir: Path = Path("data")):
                             identity_spotify = playlist_id(task["url"])
                             with store.lock("export-" + identity_spotify):
                                 intermediate = export_playlist(task["url"], data_dir / "exports" / identity, data_dir, progress)
+                            if max_tracks is not None and intermediate["extracted"] > max_tracks:
+                                raise ValueError(f"O beta público aceita até {max_tracks} faixas por operação.")
                             task = patch(identity, intermediate=intermediate, source=intermediate["json"])
                         if task["mode"] == "export":
                             patch(identity, status="complete", progress=task["intermediate"])
@@ -161,9 +166,20 @@ def create_app(data_dir: Path = Path("data")):
                 with guards:
                     active.pop(identity, None)
                     writing.discard(identity)
-        executor.submit(work)
+        try:
+            executor.submit(work)
+        except Exception:
+            with guards:
+                active.pop(identity, None)
+                writing.discard(identity)
+            patch(identity, status="paused", message="A fila está cheia. Tente retomar em alguns instantes.")
+            raise ValueError("A fila está cheia. Tente novamente em alguns instantes.") from None
 
     def new_task(**fields):
+        if not local_security and active:
+            raise ValueError("Aguarde ou pause sua operação atual antes de iniciar outra.")
+        if max_tasks is not None and len(store.values("tasks")) >= max_tasks:
+            raise ValueError("O histórico atingiu o limite desta instalação. Exclua seus dados antes de iniciar novas operações.")
         identity = uuid.uuid4().hex
         task = {"id": identity, "created_at": now(), "status": "queued", "progress": {}, "message": None} | fields
         store.put("tasks", identity, task)
@@ -173,10 +189,15 @@ def create_app(data_dir: Path = Path("data")):
     @app.get("/api/config")
     def config():
         account = store.get("settings", "google-account")
-        credentials = client_config(client_path)
+        credentials = getattr(store, "oauth_config", None) or client_config(client_path)
+        authorized = has_tokens()
         return {"csrf": csrf, "oauth_configured": bool(credentials), "oauth_method": credentials["kind"] if credentials else None,
-                "connected": auth_path.exists() and bool(account), "tokens_saved": auth_path.exists(),
-                "account": account if auth_path.exists() else None, "auth": auth_state}
+                "connected": authorized and bool(account), "tokens_saved": authorized,
+                "account": account if authorized else None, "auth": auth_state}
+
+    def has_tokens():
+        token_store = getattr(store, "token_store", None)
+        return token_store.exists() if token_store is not None else auth_path.exists()
 
     def destination_idle():
         with guards:
@@ -184,7 +205,7 @@ def create_app(data_dir: Path = Path("data")):
                 raise ValueError("Aguarde ou pause a adição de músicas antes de mudar a conexão Google.")
 
     def verify_account():
-        if not auth_path.exists():
+        if not has_tokens():
             raise ValueError("Conecte sua conta com Google primeiro.")
         auth_state.update(stage="verifying")
         try:
@@ -313,10 +334,12 @@ def create_app(data_dir: Path = Path("data")):
             with path.open("wb") as output:
                 while chunk := await file.read(1024 * 1024):
                     size += len(chunk)
-                    if size > 100_000_000:
-                        raise ValueError("Arquivo excede 100 MB.")
+                    if size > max_upload_bytes:
+                        raise ValueError("Arquivo excede o limite desta instalação.")
                     output.write(chunk)
-            load_playlist(path)
+            source = load_playlist(path)
+            if max_tracks is not None and len(source.tracks) > max_tracks:
+                raise ValueError("Playlist excede o limite desta instalação.")
         except Exception as exc:
             path.unlink(missing_ok=True)
             raise ValueError("Arquivo inválido: verifique formato, posições, campos e total de faixas.") from exc
@@ -329,10 +352,13 @@ def create_app(data_dir: Path = Path("data")):
         return sorted(store.values("tasks"), key=lambda task: task["created_at"], reverse=True)
 
     @app.get("/api/tasks/{identity}")
-    def task_detail(identity: str):
+    def task_detail(identity: str, tracks_revision: str | None = None):
         task = task_get(identity)
         if task.get("import_id"):
-            task["report"] = Importer(store, None).report(task["import_id"], detailed=True)
+            revision = store.revision('tracks:'+task['import_id']) if not local_security else None
+            task["report"] = Importer(store, None).report(task["import_id"], detailed=local_security or revision!=tracks_revision)
+            if revision is not None:
+                task['report']['tracks_revision']=revision
         return task
 
     @app.post("/api/tasks/{identity}/pause")
@@ -366,7 +392,7 @@ def create_app(data_dir: Path = Path("data")):
             raise ValueError("Confirme explicitamente a criação/alteração da playlist.")
         if not task.get("import_id") or Importer(store, None).report(task["import_id"])["pending"]:
             raise ValueError("Resolva todas as correspondências pendentes.")
-        if not auth_path.exists() or not store.get("settings", "google-account"):
+        if not has_tokens() or not store.get("settings", "google-account"):
             raise ValueError("Conecte e verifique sua conta do YouTube Music antes de criar a playlist.")
         submit(identity, "apply", body.retry_uncertain)
         return {"ok": True}
@@ -393,4 +419,7 @@ def create_app(data_dir: Path = Path("data")):
     app.state.store = store
     app.state.executor = executor
     app.state.browser_oauth = browser_oauth
+    app.state.config_view = config
+    app.state.busy = lambda: bool(active)
+    app.state.cancel_all = lambda: [event.set() for event in list(active.values())]
     return app

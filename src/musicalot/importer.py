@@ -194,6 +194,9 @@ class Importer:
                 raise ValueError("Nenhuma faixa aprovada para adicionar.")
             if job["stage"] == "complete":
                 return self.report(identity)
+            if self.cancelled():
+                self.update(job, stage="paused")
+                return self.report(identity)
             if job["stage"] == "creating" and not job.get("playlist_id"):
                 self._recover_creation(job)
             if not job.get("playlist_id"):

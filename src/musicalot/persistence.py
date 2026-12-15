@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import sqlite3
 import threading
 import time
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -24,7 +26,7 @@ class Repository:
         if self.sqlite is None:
             from psycopg_pool import ConnectionPool
             self.pool = ConnectionPool(database_url, min_size=1, max_size=4, timeout=10,
-                kwargs={'connect_timeout':10, 'sslmode':'verify-full', 'sslrootcert':'system', 'prepare_threshold':None}, open=True)
+                kwargs={'connect_timeout':10, 'sslmode':'verify-full', 'sslrootcert':os.getenv('PGSSLROOTCERT','system'), 'prepare_threshold':None}, open=True)
             self.pool.wait(timeout=15)
         else:
             self.sqlite.parent.mkdir(parents=True, exist_ok=True)
@@ -59,6 +61,7 @@ class Repository:
                 db.execute('CREATE SCHEMA IF NOT EXISTS musicalot')
                 db.execute('REVOKE ALL ON SCHEMA musicalot FROM PUBLIC')
             definitions = {
+                'users':'namespace TEXT PRIMARY KEY, generation TEXT NOT NULL, active INTEGER NOT NULL',
                 'records':f'namespace TEXT, bucket TEXT, key TEXT, value {json_type} NOT NULL, updated DOUBLE PRECISION NOT NULL, PRIMARY KEY(namespace,bucket,key)',
                 'tokens':f'namespace TEXT PRIMARY KEY, value {blob_type} NOT NULL',
                 'artifacts':f'namespace TEXT, path TEXT, value {blob_type} NOT NULL, PRIMARY KEY(namespace,path)',
@@ -68,11 +71,35 @@ class Repository:
             for name, definition in definitions.items():
                 db.execute(f'CREATE TABLE IF NOT EXISTS {self.table(name)} ({definition})')
 
+    def _guard(self, db, namespace, generation=None):
+        self.execute(db, f'INSERT INTO {self.table("users")} VALUES (?,?,1) ON CONFLICT(namespace) DO NOTHING', (namespace,uuid.uuid4().hex))
+        if self.sqlite is None:
+            row = self.execute(db, f'SELECT generation,active FROM {self.table("users")} WHERE namespace=? FOR UPDATE', (namespace,)).fetchone()
+        else:
+            row = self.execute(db, f'UPDATE {self.table("users")} SET active=active WHERE namespace=? RETURNING generation,active', (namespace,)).fetchone()
+        if not row[1] or generation is not None and generation!=row[0]:
+            raise ValueError('Esta autorização foi encerrada. Entre novamente com Google.')
+        return row[0]
+
+    def generation(self, namespace):
+        with self.connection() as db:
+            return self._guard(db,namespace)
+
+    def enable_user(self, namespace):
+        with self.connection() as db:
+            self.execute(db, f'INSERT INTO {self.table("users")} VALUES (?,?,1) ON CONFLICT(namespace) DO UPDATE SET generation=CASE WHEN {self.table("users")}.active=0 THEN excluded.generation ELSE {self.table("users")}.generation END,active=1', (namespace,uuid.uuid4().hex))
+
+    def assert_generation(self, namespace, generation):
+        with self.connection() as db:
+            row = self.execute(db, f'SELECT generation,active FROM {self.table("users")} WHERE namespace=?', (namespace,)).fetchone()
+        if not row or not row[1] or row[0]!=generation:
+            raise ValueError('Esta autorização foi encerrada. Entre novamente com Google.')
+
     def acquire_runtime(self):
         if self.sqlite is None:
             import psycopg
             self.owner = psycopg.connect(self.database_url, autocommit=True, connect_timeout=10,
-                sslmode='verify-full', sslrootcert='system', prepare_threshold=None)
+                sslmode='verify-full', sslrootcert=os.getenv('PGSSLROOTCERT','system'), prepare_threshold=None)
             if not self.owner.execute('SELECT pg_try_advisory_lock(762815097)').fetchone()[0]:
                 self.owner.close()
                 self.owner = None
@@ -90,10 +117,11 @@ class Repository:
         if self.pool is not None:
             self.pool.close()
 
-    def put(self, namespace, bucket, key, value):
+    def put(self, namespace, bucket, key, value, generation=None):
         encoded = json.dumps(value, ensure_ascii=False)
         cast = '?' if self.sqlite is not None else 'CAST(? AS JSONB)'
         with self.connection() as db:
+            self._guard(db,namespace,generation)
             self.execute(db, f'INSERT INTO {self.table("records")} VALUES (?,?,?,{cast},?) ON CONFLICT(namespace,bucket,key) DO UPDATE SET value=excluded.value,updated=excluded.updated',
                          (namespace,bucket,str(key),encoded,time.time()))
 
@@ -113,9 +141,15 @@ class Repository:
         with self.connection() as db:
             return self.execute(db, f"SELECT value->>'status',value->>'decision',COUNT(*) FROM {self.table('records')} WHERE namespace=? AND bucket=? GROUP BY 1,2", (namespace,bucket)).fetchall()
 
-    def artifact(self, namespace, path, content=None):
+    def revision(self, namespace, bucket):
+        with self.connection() as db:
+            row=self.execute(db,f'SELECT COUNT(*),MAX(updated) FROM {self.table("records")} WHERE namespace=? AND bucket=?',(namespace,bucket)).fetchone()
+        return str(row[0])+':'+str(row[1])
+
+    def artifact(self, namespace, path, content=None, generation=None):
         with self.connection() as db:
             if content is not None:
+                self._guard(db,namespace,generation)
                 self.execute(db, f'INSERT INTO {self.table("artifacts")} VALUES (?,?,?) ON CONFLICT(namespace,path) DO UPDATE SET value=excluded.value',
                              (namespace,path,gzip.compress(content)))
                 return
@@ -124,14 +158,20 @@ class Repository:
             raise ValueError('Arquivo não encontrado no armazenamento desta conta.')
         return gzip.decompress(bytes(row[0]))
 
-    def token(self, namespace, value=None):
+    def token(self, namespace, value=None, generation=None):
         with self.connection() as db:
             if value is not None:
-                encrypted = self.cipher.encrypt(json.dumps(value).encode())
+                self._guard(db,namespace,generation)
+                encrypted = self.cipher.encrypt(json.dumps({'namespace':namespace,'token':value}).encode())
                 self.execute(db, f'INSERT INTO {self.table("tokens")} VALUES (?,?) ON CONFLICT(namespace) DO UPDATE SET value=excluded.value', (namespace,encrypted))
                 return
             row = self.execute(db, f'SELECT value FROM {self.table("tokens")} WHERE namespace=?', (namespace,)).fetchone()
-        return json.loads(self.cipher.decrypt(bytes(row[0]))) if row else None
+        if row is None:
+            return None
+        decrypted = json.loads(self.cipher.decrypt(bytes(row[0])))
+        if decrypted.get('namespace')!=namespace:
+            raise ValueError('Credencial não pertence a esta conta.')
+        return decrypted['token']
 
     def new_session(self, identity, csrf, uid, expires):
         with self.connection() as db:
@@ -161,7 +201,7 @@ class Repository:
 
     def finish_flow(self, identity, state):
         with self.connection() as db:
-            return self.execute(db, f'DELETE FROM {self.table("flows")} WHERE session_id=? AND state=? AND expires>? RETURNING session_id', (identity,'consumed:'+state,time.time())).fetchone() is not None
+            return self.execute(db, f'DELETE FROM {self.table("flows")} WHERE session_id=? AND state=? AND expires>? AND EXISTS (SELECT 1 FROM {self.table("sessions")} WHERE id=? AND expires>?) RETURNING session_id', (identity,'consumed:'+state,time.time(),identity,time.time())).fetchone() is not None
 
     def pending_flow(self, identity):
         with self.connection() as db:
@@ -174,6 +214,8 @@ class Repository:
 
     def delete_user(self, namespace):
         with self.connection() as db:
+            self._guard(db,namespace)
+            self.execute(db, f'UPDATE {self.table("users")} SET active=0 WHERE namespace=?', (namespace,))
             for table in ('records','tokens','artifacts'):
                 self.execute(db, f'DELETE FROM {self.table(table)} WHERE namespace=?', (namespace,))
             self.execute(db, f'DELETE FROM {self.table("sessions")} WHERE uid=?', (namespace,))
@@ -185,20 +227,23 @@ class Repository:
 
 
 class TokenVault:
-    def __init__(self, repository, uid):
+    def __init__(self, repository, uid, generation=None):
         self.repository, self.uid = repository, uid
+        self.generation = generation if generation is not None else repository.generation(uid)
 
     def load(self):
+        self.repository.assert_generation(self.uid,self.generation)
         return self.repository.token(self.uid)
 
     def save(self, value):
-        self.repository.token(self.uid, value)
+        self.repository.token(self.uid, value, self.generation)
 
     def exists(self):
         return self.load() is not None
 
     def assert_owner(self):
         self.repository.assert_owner()
+        self.repository.assert_generation(self.uid,self.generation)
 
 
 class PersistentStore(Store):
@@ -207,7 +252,8 @@ class PersistentStore(Store):
         self.directory = Path(directory).resolve()
         self.directory.mkdir(parents=True, exist_ok=True)
         self.oauth_config = oauth_config
-        self.token_store = TokenVault(repository,uid)
+        self.generation = repository.generation(uid)
+        self.token_store = TokenVault(repository,uid,self.generation)
         self._files, self._file_lock = {}, threading.RLock()
 
     def _encode(self, value):
@@ -227,7 +273,7 @@ class PersistentStore(Store):
                         if stamp != self._files.get(relative):
                             if stamp[1] > 25_000_000:
                                 raise ValueError('Arquivo excede o limite de armazenamento público.')
-                            self.repository.artifact(self.uid,relative,path.read_bytes())
+                            self.repository.artifact(self.uid,relative,path.read_bytes(),self.generation)
                             self._files[relative] = stamp
                     return {'__musicalot_file__':relative}
             except OSError:
@@ -254,7 +300,7 @@ class PersistentStore(Store):
         return self._decode(self.repository.get(self.uid,bucket,key,ttl))
 
     def put(self, bucket, key, value):
-        self.repository.put(self.uid,bucket,key,self._encode(value))
+        self.repository.put(self.uid,bucket,key,self._encode(value),self.generation)
 
     def put_many(self, bucket, entries):
         for key,value in entries:
@@ -265,3 +311,6 @@ class PersistentStore(Store):
 
     def counts(self, bucket):
         return self.repository.counts(self.uid,bucket)
+
+    def revision(self, bucket):
+        return self.repository.revision(self.uid,bucket)

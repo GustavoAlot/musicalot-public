@@ -58,6 +58,13 @@ def test_dry_run_and_explicit_authorization(tmp_path):
     assert catalog.created == 0
 
 
+def test_cancelled_queued_import_does_not_create_a_playlist(tmp_path):
+    importer,catalog,job,_=setup(tmp_path)
+    importer.cancelled=lambda:True
+    assert importer.apply(job,confirmed=True)['stage']=='paused'
+    assert catalog.created==0 and catalog.calls==0
+
+
 def test_preserves_duplicates_and_rerun_is_noop(tmp_path):
     importer, catalog, job, _ = setup(tmp_path)
     assert importer.apply(job, confirmed=True)['added'] == 2
