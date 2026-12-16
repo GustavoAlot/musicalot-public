@@ -59,3 +59,9 @@ O serviço foi publicado em https://musicalot.onrender.com após a configuraçã
 Isso confirma a disponibilidade das rotas verificadas e a prontidão reportada pelo serviço, sem comprovar uma transferência completa no ambiente hospedado. O login Google real no domínio público e a liberação do consentimento para qualquer conta ainda não tiveram conclusão confirmada nesta revisão. Consulte `PRODUCTION.md`.
 
 O ajuste do cartão de entrada e a inclusão do favicon passaram pelos 24 testes da interface e pelos 10 testes das rotas local/pública. O SVG foi servido com HTTP 200 e tipo `image/svg+xml` no TestClient local. Não houve inspeção visual em navegador nessa etapa.
+
+## Capturas de portfólio
+
+Em uma etapa posterior, foram geradas e inspecionadas seis capturas reais da interface com Playwright 1.66.0 e Chromium isolado: entrada, transferência/histórico e revisão, em computador e celular. A automação usa os arquivos reais da interface com respostas fictícias de um servidor local independente. Nenhum banco, credencial ou perfil pessoal é carregado; requisições para fora do servidor temporário são bloqueadas.
+
+Os seis cenários concluíram sem erros de JavaScript, avisos inesperados ou transbordamento horizontal. A revisão no computador mostra alternativas de versão abertas; no celular, mostra o filtro de músicas não encontradas. Os 24 testes da interface também passaram após a inclusão da ferramenta de captura. Essas imagens validam a apresentação dos cenários demonstrativos, sem comprovar login Google ou transferência reais. A geração pode ser repetida com `npm run capture:showcase`; veja `SHOWCASE.md`.

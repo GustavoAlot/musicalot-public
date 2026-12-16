@@ -1,0 +1,48 @@
+{
+  "generator": "Playwright with isolated Chromium",
+  "fictionalData": true,
+  "captures": [
+    {
+      "file": "landing-desktop.png",
+      "scene": "landing",
+      "device": "desktop",
+      "viewport": 1440,
+      "fictionalData": true
+    },
+    {
+      "file": "workspace-desktop.png",
+      "scene": "workspace",
+      "device": "desktop",
+      "viewport": 1440,
+      "fictionalData": true
+    },
+    {
+      "file": "review-desktop.png",
+      "scene": "review",
+      "device": "desktop",
+      "viewport": 1440,
+      "fictionalData": true
+    },
+    {
+      "file": "landing-mobile.png",
+      "scene": "landing",
+      "device": "mobile",
+      "viewport": 390,
+      "fictionalData": true
+    },
+    {
+      "file": "workspace-mobile.png",
+      "scene": "workspace",
+      "device": "mobile",
+      "viewport": 390,
+      "fictionalData": true
+    },
+    {
+      "file": "review-mobile.png",
+      "scene": "review",
+      "device": "mobile",
+      "viewport": 390,
+      "fictionalData": true
+    }
+  ]
+}

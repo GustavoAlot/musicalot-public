@@ -23,6 +23,8 @@ Durante o desenvolvimento, o desafio passou a ser também lidar com o que aconte
 
 Hoje, o Musicalot é um **projeto pessoal e de portfólio**, em evolução. Ele reúne interface, integrações externas, autenticação, persistência, testes e publicação em uma infraestrutura gratuita.
 
+![Interface do Musicalot com formulário de transferência, conta demonstrativa e histórico. Todos os dados são fictícios.](assets/showcase/workspace-desktop.png)
+
 ## Conheça o site
 
 **[Abrir o Musicalot →](https://musicalot.onrender.com)**
@@ -48,6 +50,30 @@ O fluxo principal é:
 **Link do Spotify → busca das músicas → revisão → confirmação → playlist privada no YouTube Music.**
 
 O aplicativo transfere referências às músicas. Ele não baixa nem hospeda arquivos de áudio.
+
+## Conheça as telas
+
+Capturas da aplicação real com **dados fictícios**, geradas em um ambiente isolado. Nenhuma conta Google ou playlist pessoal foi usada nesses cenários.
+
+### Revisão das músicas
+
+Resultados, pendências e alternativas de versão aparecem no próprio item do histórico.
+
+![Revisão de uma playlist fictícia no Musicalot, com indicadores, filtros e opções de versão abertas.](assets/showcase/review-desktop.png)
+
+<details>
+<summary><strong>Entrada e experiência no celular</strong></summary>
+
+![Tela pública de entrada do Musicalot, com botão de login Google.](assets/showcase/landing-desktop.png)
+
+<p>
+  <img src="assets/showcase/workspace-mobile.png" alt="Transferência e histórico no celular, com dados fictícios." width="280">
+  <img src="assets/showcase/review-mobile.png" alt="Revisão de músicas no celular, com dados fictícios." width="280">
+</p>
+
+</details>
+
+As seis imagens em PNG ficam em [assets/showcase](assets/showcase/). Para reproduzi-las, veja o [guia de capturas](docs/SHOWCASE.md).
 
 ## Um projeto gratuito, com limites reais
 
@@ -85,7 +111,7 @@ As credenciais ficam fora do repositório. No ambiente hospedado, os tokens são
 
 É possível usar a aplicação na própria máquina sem depender da disponibilidade do site. **Cada instalação local precisa configurar seu próprio projeto e cliente OAuth no Google para criar playlists.** As credenciais do ambiente hospedado não são distribuídas com o código.
 
-Requisitos: **Python 3.11+** e conexão com a Internet. O ambiente validado foi Windows com Python 3.14.6; Node.js só é necessário para desenvolver e executar os testes da interface.
+Requisitos: **Python 3.11+** e conexão com a Internet. O ambiente validado foi Windows com Python 3.14.6; Node.js só é necessário para executar os testes da interface e gerar as capturas de portfólio.
 
 ### Windows / PowerShell
 
@@ -119,6 +145,7 @@ Local e hospedado usam a mesma branch `main`. `MUSICALOT_ENV=local` é o padrão
 - [Hospedagem, variáveis e limites de operação](docs/PRODUCTION.md)
 - [Arquitetura e decisões técnicas](docs/DECISIONS.md)
 - [Testes realizados e limites da validação](docs/VALIDATION.md)
+- [Capturas de tela com dados fictícios](docs/SHOWCASE.md)
 - [Cuidados antes de publicar o código](docs/PUBLISHING.md)
 - [Contribuição, branches e commits](CONTRIBUTING.md)
 
