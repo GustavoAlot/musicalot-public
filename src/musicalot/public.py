@@ -364,26 +364,39 @@ def create_public_app(settings=None, *, repository=None, google_session=None):
         return result
 
     def policy(title, paragraphs):
-        content = ''.join('<p>'+html.escape(paragraph)+'</p>' for paragraph in paragraphs)
+        content = ''.join(
+            '<h2>'+html.escape(paragraph[0])+'</h2><p>'+html.escape(paragraph[1])+'</p>'
+            if isinstance(paragraph, tuple) else '<p>'+html.escape(paragraph)+'</p>'
+            for paragraph in paragraphs
+        )
         content += '<p><a href="https://www.youtube.com/t/terms">Termos do YouTube</a> · <a href="https://policies.google.com/privacy">Privacidade do Google</a> · <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> · <a href="https://myaccount.google.com/permissions">Revogar acesso Google</a></p>'
-        return HTMLResponse('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+' — Musicalot</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/style.css?v=4"><main class="card"><h1>'+title+'</h1>'+content+'<p><a href="/">Voltar ao Musicalot</a></p></main></html>')
+        return HTMLResponse('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' — Musicalot</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/style.css?v=5"></head><body><main class="card policy"><h1>'+title+'</h1>'+content+'<p><a href="/">Voltar ao Musicalot</a></p></main></body></html>')
 
     @app.get('/privacy')
     def privacy():
-        return policy('Privacidade',[
-            'O Musicalot usa a identidade Google e o canal YouTube para separar sua conta, suas playlists, arquivos e decisões. Não recebe sua senha Google.',
-            'A autorização é usada para consultar sua conta e criar playlists privadas com as músicas que você confirmar. Não excluímos nem modificamos playlists externas ao processo confirmado.',
-            'Tokens Google são criptografados no banco. Arquivos, histórico e resultados ficam em armazenamento privado. Não vendemos dados, não os usamos para publicidade nem treinamento de modelos.',
-            'Um marcador técnico de exclusão, sem tokens ou arquivos, pode ser mantido para impedir que operações atrasadas recriem dados apagados.',
-            'O Google processa a autenticação e as operações no YouTube. Render e Supabase hospedam o aplicativo e seus dados. O uso de dados Google segue a Google API Services User Data Policy, incluindo Limited Use.',
-            'Sair encerra a sessão neste navegador e preserva seu histórico. Excluir meus dados interrompe operações ativas, revoga a autorização Google e remove tokens, tarefas e arquivos do aplicativo. Playlists já criadas permanecem na sua conta YouTube.',
-            'Você também pode revogar o acesso diretamente em https://myaccount.google.com/permissions. Para privacidade, exclusão e suporte: '+settings.contact_email,
+        return policy('Política de Privacidade do Musicalot',[
+            'Esta política descreve como o site Musicalot transfere playlists do Spotify para o YouTube Music. O Musicalot usa os Serviços da API do YouTube para consultar o canal conectado e criar playlists na conta autorizada.',
+            ('Dados de login e autorização',
+             'Ao entrar pelo Google, recebemos um identificador da conta e consultamos o identificador, o nome e o @ do canal do YouTube. Combinamos os identificadores em uma chave de conta para separar o histórico de cada usuário e usamos o nome e o @ para mostrar a conta conectada. Sua senha é informada ao Google. O Musicalot recebe tokens de acesso e renovação para usar a autorização concedida.'),
+            ('Playlists e arquivos',
+             'Recebemos o link público do Spotify ou o arquivo CSV ou JSON que você enviar. Guardamos os metadados das faixas, as sugestões de correspondência, suas escolhas e o progresso das operações. Esses registros permitem revisar versões, baixar relatórios e retomar uma transferência interrompida.'),
+            ('Como usamos a permissão do YouTube',
+             'Quando você confirma uma transferência, usamos a autorização para criar uma playlist privada e adicionar as músicas escolhidas. Consultamos a playlist criada para conferir o conteúdo e retomar o progresso sem repetir inserções confirmadas. Guardamos o identificador e o link da playlist junto ao histórico.'),
+            ('Cookies e dados técnicos',
+             'Um cookie de sessão mantém sua conexão com o site. Antes do login, a sessão dura até 15 minutos. Depois do login, dura até sete dias. A aba guarda o identificador da operação selecionada para restaurar a tela. O servidor também usa o endereço IP para limitar tentativas de login.'),
+            ('Armazenamento e compartilhamento',
+             'Os tokens do Google são criptografados no banco. O Render hospeda o aplicativo e o Supabase hospeda o banco privado com os registros, arquivos e dados de sessão. O Google processa o login e recebe as solicitações feitas ao YouTube para executar a transferência. O Spotify recebe consultas para ler a playlist pública indicada. O Musicalot não vende dados pessoais nem os usa para publicidade ou treinamento de modelos. O uso de dados recebidos das APIs do Google segue a Google API Services User Data Policy, incluindo os requisitos de Limited Use.'),
+            ('Retenção, exclusão e revogação',
+             'Sair encerra a sessão deste navegador e preserva as operações salvas para uso posterior. Para remover seu histórico, arquivos e tokens do Musicalot, entre na conta e escolha Excluir meus dados no rodapé. Se houver uma operação ativa, o site pede que você aguarde a pausa e confirme a exclusão novamente. A exclusão solicita ao Google a revogação da autorização. As playlists já criadas permanecem na sua conta do YouTube. Um marcador técnico de exclusão, sem tokens nem arquivos, pode permanecer para impedir que uma operação atrasada recrie dados apagados.'),
+            ('Como falar com o responsável',
+             'Você também pode revogar a permissão nas configurações da Conta Google pelo link abaixo. Para pedir ajuda com exclusão, inclusive se não conseguir mais entrar no Musicalot, ou para esclarecer dúvidas sobre privacidade, escreva para '+settings.contact_email+'.'),
         ])
 
     @app.get('/terms')
     def terms():
         return policy('Condições de uso',[
             'Este serviço é um beta público gratuito. Use somente playlists e contas às quais você tenha acesso legítimo.',
+            'Ao usar o Musicalot, você concorda em seguir os Termos de Serviço do YouTube, disponíveis no link abaixo.',
             'O matching é aproximado. Confira as músicas e versões antes de confirmar a criação. A cota Google é compartilhada pelo site e pode interromper transferências até sua renovação.',
             'A hospedagem gratuita pode suspender por inatividade. O progresso confirmado permanece no banco; operações interrompidas exigem retomada e conferência. Não há garantia de disponibilidade contínua.',
             'O Musicalot não é afiliado ao Spotify, YouTube ou Google. Dúvidas e suporte: '+settings.contact_email,
