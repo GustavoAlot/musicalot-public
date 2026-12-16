@@ -1,6 +1,25 @@
-# Publicar uma versão local
+# Publicação do código e revisão de credenciais
 
-Quem clona este projeto configura seu próprio cliente Google e executa o Musicalot em `127.0.0.1`. Compartilhar o código não habilita um serviço Web de múltiplos usuários.
+## Revisão de 15/12/2026
+
+Foi feita uma clonagem nova do remoto, incluindo todas as referências anunciadas pelo GitHub, com `main` em `34e8800`. Nas 13 branches, 13 commits e 115 objetos de conteúdo/commit analisados naquele momento, não foram encontrados os nove valores privados locais usados na comparação, padrões de tokens reais ou diretórios de dados/credenciais. Cinco alertas de URLs PostgreSQL foram revisados: eram placeholders dos exemplos e senhas fictícias dos testes.
+
+Também foram consultados os metadados do repositório: não havia pull requests, issues, releases, execuções de Actions, artefatos ou forks. Essa revisão cobre o conteúdo disponível naquele momento e não é uma garantia de ausência de qualquer segredo desconhecido.
+
+**Existe uma pendência antes de tornar público:** o commit do protótipo não vem na clonagem atual, mas ainda respondeu à consulta direta por SHA no GitHub. Ele continha tokens de acesso e renovação de Google e Spotify. A revogação não foi confirmada pelo responsável. Mantenha o repositório privado até resolver isso; remover o arquivo ou reescrever a branch não invalida tokens.
+
+### Revogar as autorizações antigas
+
+1. No Google, abra [conexões com terceiros](https://myaccount.google.com/connections), identifique a integração usada pelo protótipo e remova seu acesso. Se for a mesma integração da instalação atual, será necessário reconectar o Musicalot depois. Apenas sair da conta no aplicativo não confirma a revogação no Google.
+2. No Spotify, abra [aplicativos autorizados](https://www.spotify.com/account/apps/) e remova o acesso da integração antiga. A versão atual busca playlists públicas sem OAuth do Spotify.
+3. Se algum segredo de cliente ou outra chave também tiver sido compartilhado fora do histórico revisado, substitua-o no provedor e atualize a configuração privada correspondente. Nunca cole tokens em issues, commits ou na documentação.
+4. Confira novamente a consulta ao commit antigo e, se necessário, solicite ao [GitHub Support](https://support.github.com/) a remoção de referências ou visualizações retidas. A limpeza no GitHub não substitui a revogação no provedor. Veja [remoção de dados sensíveis](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+
+Não publique os relatórios locais de auditoria: eles ficam em `data/`, que é ignorado pelo Git. Os arquivos privados e o backup do protótipo também permanecem somente na instalação local.
+
+## Instalação independente
+
+Quem clona este projeto configura seu próprio cliente Google e executa o Musicalot em `127.0.0.1`, conforme o [guia local](USAGE.md). Compartilhar o código não provisiona uma hospedagem de múltiplos usuários.
 
 A `main` contém a versão atual para uso local e para o beta público. O ambiente é escolhido por `MUSICALOT_ENV`, conforme `PRODUCTION.md`. Publicar o código no GitHub não cria automaticamente contas de hospedagem nem conclui a verificação OAuth.
 

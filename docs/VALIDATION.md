@@ -50,4 +50,12 @@ A suíte atual passou com **119 testes Python e 24 testes da interface**. Os cas
 
 **19 testes de persistência e login também passaram com PostgreSQL 18.7 real**, em servidor temporário na interface de loopback, com certificado TLS e `sslmode=verify-full`. Os binários oficiais foram conferidos pelo SHA-256 publicado pelo fornecedor. O servidor de teste foi encerrado ao final. Google foi simulado nesses testes; nenhuma conta real ou playlist foi modificada nessa etapa.
 
-O deploy foi preparado para Render Free + Supabase Free, com imagem Python oficial identificada por digest, configuração de segredos, health checks e documentação. Docker não está instalado neste ambiente, portanto não foi executado um build da imagem. Contas hospedadas, o deploy real, o OAuth no domínio público e a verificação do aplicativo Google continuam pendentes. Consulte `PRODUCTION.md`.
+O deploy foi preparado para Render Free + Supabase Free, com imagem Python oficial identificada por digest, configuração de segredos, health checks e documentação. Docker não está instalado no ambiente de desenvolvimento; o build foi executado no Render durante a publicação.
+
+## Ambiente hospedado em 15/12/2026
+
+O serviço foi publicado em https://musicalot.onrender.com após a configuração do certificado CA do Supabase. Em verificações HTTP de leitura, a página inicial, `/readyz`, `/privacy` e `/terms` responderam 200. A configuração pública indicou OAuth configurado e sessão anônima; a consulta anônima às tarefas foi recusada com 401. Os callbacks local e hospedado foram salvos no cliente Google Web.
+
+Isso confirma a disponibilidade das rotas verificadas e a prontidão reportada pelo serviço, sem comprovar uma transferência completa no ambiente hospedado. O login Google real no domínio público e a liberação do consentimento para qualquer conta ainda não tiveram conclusão confirmada nesta revisão. Consulte `PRODUCTION.md`.
+
+O ajuste do cartão de entrada e a inclusão do favicon passaram pelos 24 testes da interface e pelos 10 testes das rotas local/pública. O SVG foi servido com HTTP 200 e tipo `image/svg+xml` no TestClient local. Não houve inspeção visual em navegador nessa etapa.

@@ -32,7 +32,7 @@ npm.cmd test
 git diff --check
 ```
 
-Os testes automatizados usam respostas controladas e não modificam contas reais. Um teste real de exportação e busca precisa de uma playlist pública e de uma exportação prévia; consulte o README. Criação e adição em uma conta Google exigem confirmação explícita do dono da conta.
+Os testes automatizados usam respostas controladas e não modificam contas reais. Um teste real de exportação e busca precisa de uma playlist pública e de uma exportação prévia; consulte o [guia local](docs/USAGE.md#verificação). Criação e adição em uma conta Google exigem confirmação explícita do dono da conta.
 
 ## Arquivos locais
 
