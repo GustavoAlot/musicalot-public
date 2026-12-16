@@ -126,4 +126,4 @@ Local e hospedado usam a mesma branch `main`. `MUSICALOT_ENV=local` é o padrão
 
 Desenvolvido por **[GustavoAlot](https://github.com/GustavoAlot)** como projeto pessoal e parte do portfólio.
 
-A licença de distribuição ainda será definida pelo autor. O Musicalot é um projeto independente, sem vínculo oficial com Spotify, YouTube ou Google.
+O Musicalot é um projeto independente, sem vínculo oficial com Spotify, YouTube ou Google.
