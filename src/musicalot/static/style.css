@@ -32,6 +32,13 @@ h1 { font-size: clamp(40px, 4.8vw, 60px); font-weight: 570; letter-spacing: -2px
 .lead { font-size: 18px; color: var(--muted); margin: 0; max-width: 680px; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.card#public-welcome { padding: clamp(24px, 4vw, 40px); max-width: 880px; }
+#public-welcome h2 { font-size: clamp(25px, 3vw, 30px); margin-bottom: 14px; }
+#public-welcome > p { max-width: 68ch; color: var(--muted); line-height: 1.75; margin: 0 0 24px; }
+#public-welcome .primary { width: auto; max-width: 100%; min-width: min(100%, 260px); justify-content: center; margin-bottom: 26px; }
+#public-welcome .help { font-size: 14px; margin-bottom: 16px; }
+#public-welcome .help:last-child { margin-bottom: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+#public-welcome a { text-decoration: underline; text-underline-offset: 3px; }
 .transfer-card { padding: 30px 34px 0; }
 .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
 .step-label { color: var(--lime); margin: 0; }
@@ -203,6 +210,7 @@ footer span { font-size: 13px; color: var(--muted); }
   .track-heading { flex-direction: column; gap: 4px; margin-bottom: 10px; }
 }
 @media (max-width: 460px) {
+  #public-welcome .primary { width: 100%; }
   main { padding: 0 17px 45px; }
   .topbar { padding: 0 17px; }
   .brand { font-size: 24px; }

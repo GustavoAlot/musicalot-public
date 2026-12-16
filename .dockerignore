@@ -11,3 +11,4 @@
 !src/musicalot/static/*.js
 !src/musicalot/static/*.mjs
 !src/musicalot/static/*.css
+!src/musicalot/static/*.svg

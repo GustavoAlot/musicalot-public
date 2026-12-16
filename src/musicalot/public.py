@@ -366,7 +366,7 @@ def create_public_app(settings=None, *, repository=None, google_session=None):
     def policy(title, paragraphs):
         content = ''.join('<p>'+html.escape(paragraph)+'</p>' for paragraph in paragraphs)
         content += '<p><a href="https://www.youtube.com/t/terms">Termos do YouTube</a> · <a href="https://policies.google.com/privacy">Privacidade do Google</a> · <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a> · <a href="https://myaccount.google.com/permissions">Revogar acesso Google</a></p>'
-        return HTMLResponse('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+' — Musicalot</title><link rel="stylesheet" href="/static/style.css"><main class="card"><h1>'+title+'</h1>'+content+'<p><a href="/">Voltar ao Musicalot</a></p></main></html>')
+        return HTMLResponse('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+' — Musicalot</title><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/style.css?v=4"><main class="card"><h1>'+title+'</h1>'+content+'<p><a href="/">Voltar ao Musicalot</a></p></main></html>')
 
     @app.get('/privacy')
     def privacy():
