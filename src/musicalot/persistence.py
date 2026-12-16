@@ -15,6 +15,7 @@ from cryptography.fernet import Fernet
 
 from .files import atomic_write
 from .store import Store
+from .database_tls import database_ssl_options
 
 
 class Repository:
@@ -25,8 +26,9 @@ class Repository:
         self.pool = self.owner = None
         if self.sqlite is None:
             from psycopg_pool import ConnectionPool
+            self.ssl_options = database_ssl_options(database_url)
             self.pool = ConnectionPool(database_url, min_size=1, max_size=4, timeout=10,
-                kwargs={'connect_timeout':10, 'sslmode':'verify-full', 'sslrootcert':os.getenv('PGSSLROOTCERT','system'), 'prepare_threshold':None}, open=True)
+                kwargs={'connect_timeout':10, **self.ssl_options, 'prepare_threshold':None}, open=True)
             self.pool.wait(timeout=15)
         else:
             self.sqlite.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +101,7 @@ class Repository:
         if self.sqlite is None:
             import psycopg
             self.owner = psycopg.connect(self.database_url, autocommit=True, connect_timeout=10,
-                sslmode='verify-full', sslrootcert=os.getenv('PGSSLROOTCERT','system'), prepare_threshold=None)
+                **self.ssl_options, prepare_threshold=None)
             if not self.owner.execute('SELECT pg_try_advisory_lock(762815097)').fetchone()[0]:
                 self.owner.close()
                 self.owner = None

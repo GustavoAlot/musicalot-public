@@ -10,6 +10,7 @@ O deploy preparado combina **Render Free** e **Supabase Free**. Comece sem contr
 2. Guarde a senha do banco em um gerenciador de senhas.
 3. Em **Connect**, copie a URI do **Session pooler**, porta **5432**. A conexão usa TLS com verificação do certificado. O Session pooler oferece acesso IPv4 sem contratar o complemento de IPv4 dedicado. Não use **Transaction mode**, porta 6543: a coordenação do worker exige uma sessão persistente. [Conexões Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
 4. A URI será o segredo `MUSICALOT_DATABASE_URL` no Render. A senha precisa estar codificada corretamente na URI, conforme o painel do provedor.
+5. Em **Database Settings → SSL Configuration → Download certificate**, baixe a CA pública do Supabase. Cole o conteúdo completo, de `-----BEGIN CERTIFICATE-----` até `-----END CERTIFICATE-----`, na variável `MUSICALOT_DATABASE_CA_CERT` do Render. O pooler usa uma CA própria; os certificados do sistema não são suficientes. Não desative a verificação SSL. O aplicativo usa essa CA no pool e na conexão de coordenação, mantendo `verify-full`.
 
 O aplicativo cria o schema privado `musicalot`. Não usa a API pública de dados do Supabase nem envia a senha do banco ao navegador. Registros e arquivos comprimidos ficam no PostgreSQL; o disco do contêiner é apenas cache recuperável. Tokens são criptografados com uma chave que fica fora do banco.
 
@@ -48,6 +49,7 @@ Preencha os segredos solicitados:
 | Variável | Valor |
 |---|---|
 | `MUSICALOT_DATABASE_URL` | URI privada do Session pooler Supabase |
+| `MUSICALOT_DATABASE_CA_CERT` | Conteúdo PEM completo do certificado público baixado no painel Supabase |
 | `MUSICALOT_ENCRYPTION_KEY` | Chave gerada e guardada por você |
 | `MUSICALOT_GOOGLE_CLIENT_ID` | ID do cliente Google Web |
 | `MUSICALOT_GOOGLE_CLIENT_SECRET` | Segredo do cliente Google Web |

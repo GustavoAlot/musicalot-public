@@ -13,10 +13,11 @@ def repository_factory(tmp_path):
         dsn=os.getenv('MUSICALOT_TEST_DATABASE_URL')
         if dsn:
             from psycopg import connect
+            from musicalot.database_tls import database_ssl_options
             target=urlsplit(dsn)
             if target.hostname not in ('localhost','127.0.0.1') or not target.path.startswith('/musicalot_test_'):
                 raise ValueError('Integration tests require a dedicated local musicalot_test_* database.')
-            with connect(dsn,sslmode='verify-full',sslrootcert=os.environ['PGSSLROOTCERT']) as db:
+            with connect(dsn,**database_ssl_options(dsn)) as db:
                 db.execute('DROP SCHEMA IF EXISTS musicalot CASCADE')
             repo=Repository(key,database_url=dsn)
         else:

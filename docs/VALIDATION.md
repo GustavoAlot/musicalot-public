@@ -44,6 +44,8 @@ Linux/macOS, outras versões de Python e a interface renderizada em um navegador
 
 ## Preparação do beta público
 
+Correção TLS do deploy: **125 testes Python passaram**, incluindo seis casos da configuração de CA. Os 19 testes PostgreSQL também passaram usando a CA via `MUSICALOT_DATABASE_CA_CERT`, com certificado e hostname verificados. O diagnóstico sem autenticação do pooler hospedado identificou uma cadeia assinada pela Supabase Intermediate 2021 CA; a confiança padrão do sistema não a validou. O certificado do painel agora pode ser configurado explicitamente no Render, sem reduzir o modo `verify-full`. O deploy hospedado deve ser repetido com essa variável preenchida.
+
 A suíte atual passou com **119 testes Python e 24 testes da interface**. Os casos adicionais verificam sessões seguras, rotação do cookie, vínculo do OAuth ao navegador, PKCE, cancelamento durante a troca do código, isolamento entre duas contas, bloqueio de leitura/revisão/retomada/download de tarefas de outra conta, exclusão e gravações atrasadas. Tokens são criptografados e vinculados à área de trabalho; uma credencial copiada entre áreas é recusada. A renovação usa o cofre criptografado sem criar arquivos de token. A seleção por `MUSICALOT_ENV` também foi testada, incluindo modo local padrão, produção, prioridade de porta e recusa de valores inválidos.
 
 **19 testes de persistência e login também passaram com PostgreSQL 18.7 real**, em servidor temporário na interface de loopback, com certificado TLS e `sslmode=verify-full`. Os binários oficiais foram conferidos pelo SHA-256 publicado pelo fornecedor. O servidor de teste foi encerrado ao final. Google foi simulado nesses testes; nenhuma conta real ou playlist foi modificada nessa etapa.
