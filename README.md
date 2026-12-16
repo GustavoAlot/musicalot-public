@@ -90,8 +90,8 @@ Requisitos: **Python 3.11+** e conexão com a Internet. O ambiente validado foi 
 ### Windows / PowerShell
 
 ```powershell
-git clone https://github.com/GustavoAlot/musicalot.git
-cd musicalot
+git clone https://github.com/GustavoAlot/musicalot-public.git
+cd musicalot-public
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[web]"
 .\.venv\Scripts\musicalot serve
@@ -100,8 +100,8 @@ python -m venv .venv
 ### Linux / macOS
 
 ```sh
-git clone https://github.com/GustavoAlot/musicalot.git
-cd musicalot
+git clone https://github.com/GustavoAlot/musicalot-public.git
+cd musicalot-public
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[web]'
 .venv/bin/musicalot serve

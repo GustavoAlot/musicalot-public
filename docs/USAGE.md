@@ -9,8 +9,8 @@ Python 3.11+ e acesso à Internet. Ambiente validado: Windows, Python 3.14.6. No
 Execute na pasta que contém `pyproject.toml`. Quem clona o repositório entra diretamente nessa pasta:
 
 ```powershell
-git clone https://github.com/GustavoAlot/musicalot.git
-cd musicalot
+git clone https://github.com/GustavoAlot/musicalot-public.git
+cd musicalot-public
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[web]"
 .\.venv\Scripts\musicalot serve
@@ -34,8 +34,8 @@ Instalação apenas dos módulos de terminal: `python -m pip install -e .`. Para
 Em Linux/macOS:
 
 ```sh
-git clone https://github.com/GustavoAlot/musicalot.git
-cd musicalot
+git clone https://github.com/GustavoAlot/musicalot-public.git
+cd musicalot-public
 python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[web]'
 .venv/bin/musicalot serve

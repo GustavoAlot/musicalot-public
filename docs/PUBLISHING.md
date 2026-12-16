@@ -1,12 +1,18 @@
 # Publicação do código e revisão de credenciais
 
+## Repositório público independente
+
+O código para clonagem está em [GustavoAlot/musicalot-public](https://github.com/GustavoAlot/musicalot-public). Ele foi preparado com uma clonagem independente e apenas a linha de commits da aplicação atual, incluindo a documentação. Não é um fork do repositório privado do protótipo. O commit antigo com tokens não faz parte dos objetos transferidos.
+
+Os registros de auditoria abaixo se referem ao repositório privado de origem, antes desta separação. A recomendação de revogar as autorizações antigas continua válida para aquele protótipo; ela não indica que os tokens estejam neste repositório público. O repositório de origem deve permanecer privado.
+
 ## Revisão de 15/12/2026
 
 Foi feita uma clonagem nova do remoto, incluindo todas as referências anunciadas pelo GitHub, com `main` em `34e8800`. Nas 13 branches, 13 commits e 115 objetos de conteúdo/commit analisados naquele momento, não foram encontrados os nove valores privados locais usados na comparação, padrões de tokens reais ou diretórios de dados/credenciais. Cinco alertas de URLs PostgreSQL foram revisados: eram placeholders dos exemplos e senhas fictícias dos testes.
 
 Também foram consultados os metadados do repositório: não havia pull requests, issues, releases, execuções de Actions, artefatos ou forks. Essa revisão cobre o conteúdo disponível naquele momento e não é uma garantia de ausência de qualquer segredo desconhecido.
 
-**Existe uma pendência antes de tornar público:** o commit do protótipo não vem na clonagem atual, mas ainda respondeu à consulta direta por SHA no GitHub. Ele continha tokens de acesso e renovação de Google e Spotify. A revogação não foi confirmada pelo responsável. Mantenha o repositório privado até resolver isso; remover o arquivo ou reescrever a branch não invalida tokens.
+**O repositório privado de origem não deve ser tornado público:** o commit do protótipo não vem na clonagem atual, mas ainda respondeu à consulta direta por SHA no GitHub de origem. Ele continha tokens de acesso e renovação de Google e Spotify. A revogação não foi confirmada pelo responsável. Remover o arquivo, reescrever a branch ou publicar um repositório independente não invalida esses tokens.
 
 ### Revogar as autorizações antigas
 

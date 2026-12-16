@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 dependencies = ["SpotifyScraper==3.9.2", "httpx==0.29.0", "ytmusicapi==1.12.4", "requests==2.34.2"]
 
 [project.urls]
-Source = "https://github.com/GustavoAlot/musicalot"
+Source = "https://github.com/GustavoAlot/musicalot-public"
 
 [project.optional-dependencies]
 web = ["fastapi==0.168.1", "uvicorn==0.57.0", "python-multipart==0.0.34"]
