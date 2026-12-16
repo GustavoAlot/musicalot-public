@@ -118,7 +118,7 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8767)
     args = parser.parse_args()
     server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
-    print(f'Showcase local: http://127.0.0.1:{args.port}/?scene=workspace', flush=True)
+    print(f'Showcase local: http://127.0.0.1:{server.server_port}/?scene=workspace', flush=True)
     print('Scenes: landing, workspace, review. All data is fictional.', flush=True)
     try:
         server.serve_forever()

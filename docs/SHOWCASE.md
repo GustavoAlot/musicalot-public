@@ -2,6 +2,22 @@
 
 As capturas devem mostrar a interface real com dados fictícios, sem e-mails, tokens, nomes de contas ou playlists pessoais. O servidor de demonstração usa os mesmos HTML, CSS e módulos da interface; apenas as respostas de dados são simuladas. Ele não usa banco, credenciais nem serviços externos e não executa transferências.
 
+## Gerar automaticamente
+
+Instale as dependências de desenvolvimento e o navegador isolado do Playwright:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run capture:showcase
+```
+
+Python 3.11+ precisa estar disponível como `python`. Se necessário, defina `SHOWCASE_PYTHON` com o caminho do seu executável. No PowerShell, use `npm.cmd` e `npx.cmd` caso a política de execução bloqueie os comandos sem extensão.
+
+O capturador inicia um servidor temporário em uma porta livre de `127.0.0.1`, abre um Chromium sem janela e cria um contexto novo para cada tamanho de tela. Ele não usa seu Opera, Edge, perfis pessoais, cookies ou autorizações Google. Requisições para outros endereços são bloqueadas. O navegador e o servidor temporários são encerrados ao final, inclusive em caso de erro.
+
+São gerados seis PNGs e um manifesto em [`assets/showcase/`](../assets/showcase/): entrada, área de trabalho e revisão, para computador e celular. A execução é explícita e substitui esses arquivos; os testes comuns não regeneram imagens.
+
 ## Abrir os cenários
 
 Na raiz do repositório, execute com Python 3.11+:
@@ -22,7 +38,7 @@ Os controles de navegação, filtros e abertura de versões usam a interface nor
 
 ## Padrão das imagens
 
-Capture a área útil da página, sem barras do navegador ou do sistema. Use uma janela de 1440 px de largura no computador e 390 px no celular, com escala de 100%. Aguarde o carregamento completo e confira se não há avisos ou diálogos inesperados.
+Capture a área útil da página, sem barras do navegador ou do sistema. A automação usa uma janela de 1440 px de largura no computador e 390 px no celular. A captura móvel tem densidade 2 para exportação mais nítida. A revisão é recortada ao cartão da operação; no computador, exibe as alternativas de versão abertas, e no celular, o filtro de músicas não encontradas. As demais cenas incluem a página inteira.
 
 Priorize estas vistas:
 
@@ -33,4 +49,4 @@ Priorize estas vistas:
 
 Salve os arquivos aprovados em `assets/showcase/`, com nomes descritivos e versões PNG para exportação. As imagens só devem entrar no README depois de capturadas e conferidas visualmente. Identifique-as como demonstração com dados fictícios no texto e nas descrições alternativas.
 
-Este guia prepara os cenários; a presença dele não significa que as capturas já tenham sido produzidas.
+O capturador aguarda o carregamento dos dados e das fontes e recusa capturas com erros de JavaScript, avisos inesperados ou transbordamento horizontal. Ainda assim, confira visualmente as imagens depois de alterar a interface. Elas ilustram a experiência de uso; os dados e os resultados de busca demonstrativos não comprovam uma transferência real.

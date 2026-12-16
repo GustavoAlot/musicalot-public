@@ -2,9 +2,11 @@
   "name": "musicalot-ui-tests",
   "private": true,
   "scripts": {
-    "test": "node --test tests/frontend/*.test.mjs"
+    "test": "node --test tests/frontend/*.test.mjs",
+    "capture:showcase": "node scripts/capture-showcase.mjs"
   },
   "devDependencies": {
-    "happy-dom": "21.0.4"
+    "happy-dom": "21.0.4",
+    "playwright": "1.66.0"
   }
 }
