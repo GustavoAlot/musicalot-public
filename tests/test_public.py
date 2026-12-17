@@ -167,8 +167,12 @@ def test_delete_revokes_only_current_user_and_removes_cached_files(public_app):
 
 def test_public_policy_and_health_pages_do_not_require_login(public_app):
     _,client,_=public_app
-    for path in ('/privacy','/terms','/healthz','/readyz','/static/app.js'):
+    for path in ('/', '/privacy','/terms','/healthz','/readyz','/static/app.js'):
         assert client.get(path).status_code==200
+    robots = client.get('/robots.txt')
+    assert robots.status_code == 200
+    assert robots.headers['content-type'].startswith('text/plain')
+    assert robots.text.splitlines() == ['User-agent: *', 'Disallow: /api/']
     assert 'support@example.com' in client.get('/privacy').text
 
 

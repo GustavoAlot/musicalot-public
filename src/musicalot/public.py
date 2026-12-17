@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -228,6 +228,10 @@ def create_public_app(settings=None, *, repository=None, google_session=None):
     @app.get('/healthz')
     def health():
         return {'status':'ok'}
+
+    @app.api_route('/robots.txt', methods=['GET', 'HEAD'], include_in_schema=False)
+    def robots():
+        return PlainTextResponse('User-agent: *\nDisallow: /api/\n')
 
     @app.get('/readyz')
     def ready():
